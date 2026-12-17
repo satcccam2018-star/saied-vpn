@@ -72,6 +72,9 @@ jobs:
           file app/src/main/jniLibs/arm64-v8a/libxray.so
           [ -f /tmp/xray/geoip.dat ] && cp /tmp/xray/geoip.dat app/src/main/assets/geoip.dat || echo "Warning: geoip.dat not in release"
           [ -f /tmp/xray/geosite.dat ] && cp /tmp/xray/geosite.dat app/src/main/assets/geosite.dat || echo "Warning: geosite.dat not in release"
+          mkdir -p app/src/main/assets
+          [ -s app/src/main/assets/geoip.dat ] || curl -fsSL -o app/src/main/assets/geoip.dat https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat || true
+          [ -s app/src/main/assets/geosite.dat ] || curl -fsSL -o app/src/main/assets/geosite.dat https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat || true
           python3 - << 'PY'
           import os
           for fn, tokens in [
@@ -84,78 +87,10 @@ jobs:
                   print(f"{fn} ({len(data)} bytes) markers:", found)
           PY
 
-      - name: Download sing-box (android-arm64) for Hysteria2 / Hysteria / TUIC
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Skip sing-box (Xray-only)
         run: |
-          rm -rf /tmp/singbox
-          mkdir -p /tmp/singbox app/src/main/jniLibs/arm64-v8a
-          python3 - << 'PY'
-          import json, os, urllib.request
-          headers = {"Accept": "application/vnd.github+json", "User-Agent": "saied-vpn-ci"}
-          tok = os.environ.get("GH_TOKEN")
-          if tok:
-              headers["Authorization"] = f"Bearer {tok}"
-
-          def fetch_json(url):
-              req = urllib.request.Request(url, headers=headers)
-              with urllib.request.urlopen(req, timeout=30) as resp:
-                  return json.load(resp)
-
-          def pick_asset(release):
-              for asset in release.get("assets", []):
-                  name = asset.get("name", "")
-                  low = name.lower()
-                  if "android-arm64" in low and (low.endswith(".tar.gz") or low.endswith(".zip")):
-                      if "debug" not in low:
-                          return name, asset["browser_download_url"]
-              return None, None
-
-          latest = fetch_json("https://api.github.com/repos/SagerNet/sing-box/releases/latest")
-          asset_name, asset_url = pick_asset(latest)
-          tag = latest.get("tag_name")
-          if not asset_url:
-              releases = fetch_json("https://api.github.com/repos/SagerNet/sing-box/releases?per_page=15")
-              for rel in releases:
-                  if rel.get("prerelease") or rel.get("draft"):
-                      continue
-                  asset_name, asset_url = pick_asset(rel)
-                  if asset_url:
-                      tag = rel.get("tag_name")
-                      break
-          if not asset_url:
-              names = [a.get("name") for a in latest.get("assets", [])]
-              raise SystemExit(f"sing-box android-arm64 archive not found. Latest assets: {names}")
-          print(f"Downloading sing-box {tag}: {asset_name} -> {asset_url}")
-          out_ext = ".zip" if asset_name.lower().endswith(".zip") else ".tar.gz"
-          out_path = f"/tmp/singbox/singbox{out_ext}"
-          urllib.request.urlretrieve(asset_url, out_path)
-          with open("/tmp/singbox/archive_path.txt", "w") as f:
-              f.write(out_path)
-          PY
-          ARCHIVE="$(cat /tmp/singbox/archive_path.txt)"
-          if [[ "$ARCHIVE" == *.zip ]]; then
-            unzip -o "$ARCHIVE" -d /tmp/singbox/ext
-          else
-            mkdir -p /tmp/singbox/ext
-            tar -xzf "$ARCHIVE" -C /tmp/singbox/ext
-          fi
-          SB_BIN="$(find /tmp/singbox/ext -type f -name 'sing-box' | head -n 1)"
-          if [ -z "$SB_BIN" ]; then
-            echo "ERROR: sing-box binary not found after extract"
-            find /tmp/singbox/ext -maxdepth 3 || true
-            exit 1
-          fi
-          cp "$SB_BIN" app/src/main/jniLibs/arm64-v8a/libsingbox.so
-          chmod +x app/src/main/jniLibs/arm64-v8a/libsingbox.so
-          file app/src/main/jniLibs/arm64-v8a/libsingbox.so
-          READELF_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          if [ -x "$READELF_BIN" ]; then
-            "$READELF_BIN" -h app/src/main/jniLibs/arm64-v8a/libsingbox.so | grep -E "Class:|Type:|Machine:" || true
-            "$READELF_BIN" -d app/src/main/jniLibs/arm64-v8a/libsingbox.so | grep "NEEDED" || true
-          fi
-          ls -lh app/src/main/jniLibs/arm64-v8a/
-
+          rm -f app/src/main/jniLibs/arm64-v8a/libsingbox.so
+          echo "Xray-only build"
       - name: Build hev-socks5-tunnel (arm64-v8a)
         run: |
           rm -rf /tmp/hev-socks5-tunnel
@@ -207,12 +142,12 @@ jobs:
           ls -lh "$APK"
           unzip -l "$APK" | grep "lib/arm64-v8a/"
           unzip -l "$APK" | grep -q "lib/arm64-v8a/libxray.so" || { echo "ERROR: libxray.so missing from APK"; exit 1; }
-          unzip -l "$APK" | grep -q "lib/arm64-v8a/libsingbox.so" || { echo "ERROR: libsingbox.so missing from APK"; exit 1; }
+          true
           unzip -l "$APK" | grep -q "lib/arm64-v8a/libhev-socks5-tunnel.so" || { echo "ERROR: libhev-socks5-tunnel.so missing from APK"; exit 1; }
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: saied-vpn-dualcore-arm64-apk
+          name: saied-vpn-xray-arm64-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30

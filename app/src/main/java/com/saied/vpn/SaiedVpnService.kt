@@ -55,7 +55,7 @@ class SaiedVpnService : VpnService() {
         fun detectCoreType(rawConfig: String): CoreType? {
             return when {
                 XrayConfigBuilder.isSupportedByXray(rawConfig) -> CoreType.XRAY
-                SingBoxConfigBuilder.isSupportedBySingBox(rawConfig) -> CoreType.SING_BOX
+                SingBoxConfigBuilder.isSupportedBySingBox(rawConfig) -> CoreType.XRAY
                 else -> null
             }
         }
@@ -165,6 +165,7 @@ class SaiedVpnService : VpnService() {
             activeCoreName = coreType.displayName
 
             val coreBinary = File(applicationInfo.nativeLibraryDir, coreType.binaryName)
+            try { if (!coreBinary.canExecute()) coreBinary.setExecutable(true, false) } catch (_: Throwable) {}
             if (!coreBinary.exists()) {
                 failAndStop(gen, "${coreType.displayName} binary missing in APK (${coreType.binaryName})")
                 return
