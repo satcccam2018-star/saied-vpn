@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SaiedVPN" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#03060d</item>
+        <item name="android:statusBarColor">#03060d</item>
+        <item name="android:navigationBarColor">#03060d</item>
+    </style>
+</resources>

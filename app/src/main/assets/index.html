@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>saied vpn</title>
+  <script src="jsQR.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #03060d;
+      --bg-card: rgba(13, 20, 36, 0.85);
+      --bg-card-solid: #0d1424;
+      --border-subtle: rgba(56, 132, 255, 0.16);
+      --border-bright: rgba(45, 136, 255, 0.55);
+      --blue-main: #1a75ff;
+      --blue-bright: #3b9eff;
+      --blue-glow: rgba(26, 117, 255, 0.55);
+      --green-ok: #22c55e;
+      --amber-wait: #f59e0b;
+      --red-err: #ef4444;
+      --text-primary: #ffffff;
+      --text-secondary: #8b9bb4;
+      --text-muted: #5a6a85;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .bg-ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 80% 10%, rgba(16, 68, 168, 0.28), transparent 45%),
+                  radial-gradient(circle at 15% 85%, rgba(18, 82, 210, 0.22), transparent 50%),
+                  #03060d;
+    }
+
+    .bg-ambient svg {
+      width: 100%;
+      height: 100%;
+      opacity: 0.55;
+    }
+
+    #app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 16px);
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    #screen-splash {
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 24vh;
+      padding-bottom: 52px;
+    }
+
+    .splash-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .shield-logo {
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+      filter: drop-shadow(0 0 22px rgba(34, 130, 255, 0.75));
+      animation: floatShield 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatShield {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .brand-title {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .brand-title span {
+      color: var(--blue-bright);
+    }
+
+    .brand-sub {
+      color: var(--text-secondary);
+      font-size: 15px;
+      letter-spacing: 0.4px;
+    }
+
+    .btn-outline-pill {
+      width: 82%;
+      max-width: 280px;
+      padding: 15px 24px;
+      border-radius: 999px;
+      background: rgba(12, 22, 42, 0.55);
+      border: 1px solid rgba(90, 155, 255, 0.45);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(26, 117, 255, 0.18);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .btn-outline-pill:active {
+      transform: scale(0.97);
+      background: rgba(26, 117, 255, 0.22);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: #dbe8ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .top-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    #screen-home {
+      padding-bottom: 92px;
+    }
+
+    .power-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 14px;
+      margin-bottom: 20px;
+    }
+
+    .power-ring-outer {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: radial-gradient(circle, rgba(26, 117, 255, 0.14) 0%, rgba(3, 6, 13, 0.9) 72%);
+      box-shadow: 0 0 38px rgba(26, 117, 255, 0.22);
+      transition: transform 0.16s ease, box-shadow 0.3s ease;
+    }
+
+    .power-ring-outer:active {
+      transform: scale(0.96);
+    }
+
+    .power-ring-border {
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      border: 4px solid rgba(59, 158, 255, 0.35);
+      box-shadow: inset 0 0 18px rgba(26, 117, 255, 0.3), 0 0 22px rgba(26, 117, 255, 0.45);
+      transition: all 0.35s ease;
+    }
+
+    .power-ring-outer.connected .power-ring-border {
+      border-color: #2f95ff;
+      box-shadow: inset 0 0 26px rgba(47, 149, 255, 0.65), 0 0 38px rgba(47, 149, 255, 0.85);
+    }
+
+    .power-ring-outer.connecting .power-ring-border {
+      border-color: #3b9eff;
+      border-top-color: #ffffff;
+      animation: spinRing 1s linear infinite;
+    }
+
+    @keyframes spinRing {
+      to { transform: rotate(360deg); }
+    }
+
+    .power-icon {
+      width: 54px;
+      height: 54px;
+      color: #c8dcff;
+      z-index: 2;
+      transition: color 0.3s, filter 0.3s;
+    }
+
+    .power-ring-outer.connected .power-icon {
+      color: #ffffff;
+      filter: drop-shadow(0 0 12px rgba(90, 180, 255, 0.9));
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #64748b;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .status-dot.connected {
+      background: var(--green-ok);
+      box-shadow: 0 0 10px var(--green-ok);
+    }
+
+    .status-dot.connecting {
+      background: var(--amber-wait);
+      box-shadow: 0 0 10px var(--amber-wait);
+    }
+
+    .status-dot.error {
+      background: var(--red-err);
+      box-shadow: 0 0 10px var(--red-err);
+    }
+
+    .session-timer {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      min-height: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .server-summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.2s, transform 0.15s;
+    }
+
+    .server-summary-card:active {
+      transform: scale(0.99);
+      border-color: var(--border-bright);
+    }
+
+    .summary-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .summary-globe {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(26, 117, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .summary-val {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 145px;
+    }
+
+    .summary-divider {
+      width: 1px;
+      height: 32px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 0 8px;
+    }
+
+    .summary-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .world-map-box {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .world-map-box svg {
+      width: 100%;
+      max-height: 170px;
+      opacity: 0.9;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 428px;
+      height: 66px;
+      background: rgba(10, 16, 30, 0.92);
+      border: 1px solid rgba(64, 132, 255, 0.18);
+      border-radius: 22px;
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 20;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .bottom-nav.hidden {
+      transform: translate(-50%, 110px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 6px 14px;
+      transition: color 0.2s;
+    }
+
+    .nav-item.active {
+      color: var(--blue-bright);
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    #screen-servers {
+      padding-bottom: 20px;
+    }
+
+    .servers-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 8px 0 12px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 3px;
+      background: rgba(13, 20, 36, 0.8);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .filter-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-pill.active {
+      background: var(--blue-main);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(26, 117, 255, 0.5);
+    }
+
+    .btn-sublink-add {
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 158, 255, 0.55);
+      background: rgba(26, 117, 255, 0.18);
+      color: #7cc0ff;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-sublink-add:active {
+      background: rgba(26, 117, 255, 0.35);
+    }
+
+    .search-bar-wrap {
+      display: none;
+      margin-bottom: 10px;
+    }
+
+    .search-bar-wrap.open {
+      display: block;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(13, 20, 36, 0.9);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      user-select: text;
+    }
+
+    .search-input:focus {
+      border-color: var(--blue-bright);
+    }
+
+    .sublink-status-strip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(26, 117, 255, 0.1);
+      border: 1px solid rgba(59, 158, 255, 0.22);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #a9cbff;
+    }
+
+    .sublink-status-strip.visible {
+      display: flex;
+    }
+
+    .sublink-strip-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .servers-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 14px;
+      scrollbar-width: none;
+    }
+
+    .servers-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .server-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .server-item.selected {
+      border-color: var(--blue-bright);
+      background: rgba(20, 40, 78, 0.72);
+      box-shadow: 0 0 18px rgba(26, 117, 255, 0.22);
+    }
+
+    .server-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .flag-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      flex-shrink: 0;
+    }
+
+    .server-meta {
+      min-width: 0;
+    }
+
+    .server-name {
+      font-size: 15px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 170px;
+    }
+
+    .server-proto {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .server-proto.unsupported {
+      color: #fca5a5;
+    }
+
+    .server-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .ping-badge {
+      font-size: 11px;
+      color: var(--green-ok);
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .ping-badge.med { color: var(--amber-wait); }
+    .ping-badge.err { color: var(--red-err); }
+    .ping-badge.idle { color: var(--text-muted); }
+    .ping-badge.udp { color: var(--blue-bright); }
+
+    .signal-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 2.5px;
+      height: 14px;
+    }
+
+    .signal-bars span {
+      width: 3px;
+      border-radius: 2px;
+      background: var(--green-ok);
+    }
+
+    .signal-bars span:nth-child(1) { height: 5px; }
+    .signal-bars span:nth-child(2) { height: 9px; }
+    .signal-bars span:nth-child(3) { height: 14px; }
+    .signal-bars.med span { background: var(--amber-wait); }
+    .signal-bars.med span:nth-child(3) { background: rgba(255,255,255,0.2); }
+    .signal-bars.low span { background: rgba(255,255,255,0.2); }
+    .signal-bars.low span:nth-child(1) { background: var(--red-err); }
+    .signal-bars.idle span { background: rgba(255,255,255,0.2); }
+
+    .radio-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(139, 155, 180, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s;
+    }
+
+    .server-item.selected .radio-dot {
+      border-color: var(--blue-bright);
+    }
+
+    .server-item.selected .radio-dot::after {
+      content: "";
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--blue-bright);
+      box-shadow: 0 0 8px var(--blue-bright);
+    }
+
+    .empty-servers {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 16px;
+      border: 1px dashed rgba(59, 158, 255, 0.28);
+      border-radius: 22px;
+      background: rgba(10, 17, 32, 0.55);
+      margin: 6px 0;
+    }
+
+    .empty-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(26, 117, 255, 0.14);
+      color: var(--blue-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .empty-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 270px;
+      margin-bottom: 18px;
+    }
+
+    .empty-quick-btns {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 300px;
+    }
+
+    .quick-action-btn {
+      flex: 1;
+      padding: 12px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(59, 158, 255, 0.35);
+      background: rgba(26, 117, 255, 0.14);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .quick-action-btn:active {
+      background: rgba(26, 117, 255, 0.3);
+    }
+
+    .btn-primary-glow {
+      width: 100%;
+      padding: 15px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(90deg, #1668f2, #2f95ff);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(26, 117, 255, 0.45);
+      transition: transform 0.15s, opacity 0.2s;
+      flex-shrink: 0;
+    }
+
+    .btn-primary-glow:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary-glow:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    #screen-premium {
+      justify-content: space-between;
+      padding-bottom: 32px;
+    }
+
+    .premium-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 14px;
+    }
+
+    .crown-big {
+      width: 78px;
+      height: 78px;
+      color: var(--blue-bright);
+      filter: drop-shadow(0 0 22px rgba(47, 149, 255, 0.75));
+      margin-bottom: 18px;
+    }
+
+    .premium-title {
+      font-size: 26px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .premium-sub {
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 260px;
+    }
+
+    .premium-features {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin: 26px 12px;
+    }
+
+    .prem-feat {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .prem-feat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(26, 117, 255, 0.15);
+      border: 1px solid rgba(59, 158, 255, 0.35);
+      color: var(--blue-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    #screen-stats, #screen-settings {
+      padding-bottom: 92px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-unit {
+      font-size: 12px;
+      color: var(--blue-bright);
+      margin-left: 4px;
+    }
+
+    .chart-card {
+      margin-top: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .settings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+      overflow-y: auto;
+    }
+
+    .setting-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .setting-title {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .toggle-switch {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: #1e293b;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.25s;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch.on {
+      background: var(--blue-main);
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.25s;
+    }
+
+    .toggle-switch.on::after {
+      transform: translateX(20px);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 50;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: #0a1120;
+      border-top: 1px solid rgba(59, 158, 255, 0.35);
+      border-radius: 26px 26px 0 0;
+      padding: 20px 20px max(24px, env(safe-area-inset-bottom, 24px));
+      animation: slideUp 0.25s ease;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+
+    .modal-tab {
+      padding: 10px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-tab.active {
+      background: var(--blue-main);
+      color: #fff;
+    }
+
+    .sublink-textarea {
+      width: 100%;
+      height: 110px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: #050a14;
+      color: #fff;
+      padding: 12px;
+      font-size: 13px;
+      font-family: monospace;
+      resize: none;
+      outline: none;
+      user-select: text;
+    }
+
+    .sublink-textarea:focus {
+      border-color: var(--blue-bright);
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(59, 158, 255, 0.35);
+      background: rgba(26, 117, 255, 0.14);
+      color: #8cc8ff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .qr-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .qr-video-box {
+      width: 100%;
+      height: 220px;
+      border-radius: 16px;
+      background: #040811;
+      border: 1px solid rgba(59, 158, 255, 0.35);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-video-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .qr-scan-frame {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border: 2px solid var(--blue-bright);
+      border-radius: 16px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .qr-detected-box {
+      width: 100%;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #86efac;
+      word-break: break-all;
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top, 18px));
+      left: 50%;
+      transform: translate(-50%, -80px);
+      background: rgba(15, 25, 48, 0.95);
+      border: 1px solid var(--blue-bright);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 100;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+      transition: transform 0.28s ease;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-ambient">
+    <svg viewBox="0 0 400 850" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#1a75ff" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="#041538" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M-40,180 C90,90 220,250 440,60" fill="none" stroke="url(#waveGrad)" stroke-width="2.5" />
+      <path d="M-40,210 C110,130 250,280 440,110" fill="none" stroke="url(#waveGrad)" stroke-width="1.2" />
+      <path d="M-50,690 C120,610 240,770 450,590" fill="none" stroke="url(#waveGrad)" stroke-width="2.5" />
+      <path d="M-50,730 C130,650 260,810 450,640" fill="none" stroke="url(#waveGrad)" stroke-width="1.2" />
+    </svg>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="app">
+    <section id="screen-splash" class="screen active">
+      <div class="splash-center">
+        <div class="shield-logo">
+          <svg viewBox="0 0 80 92" width="88" height="96">
+            <defs>
+              <linearGradient id="shieldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4db2ff" />
+                <stop offset="100%" stop-color="#1358e8" />
+              </linearGradient>
+            </defs>
+            <path d="M40 4 L72 16 V44 C72 64 58 80 40 88 C22 80 8 64 8 44 V16 Z"
+                  fill="rgba(18, 72, 180, 0.22)" stroke="url(#shieldStroke)" stroke-width="4.5" stroke-linejoin="round" />
+            <path d="M43 24 L27 48 H39 L36 68 L53 43 H41 Z" fill="#3b9eff" />
+          </svg>
+        </div>
+        <div class="brand-title">saied <span>vpn</span></div>
+        <div class="brand-sub">Fast. Secure. Xray + sing-box.</div>
+      </div>
+
+      <button class="btn-outline-pill" onclick="goScreen('home')">
+        <span>Get Started</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+    </section>
+
+    <section id="screen-home" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="goScreen('settings')" aria-label="Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 7h16M4 12h16M4 17h12" stroke-linecap="round" />
+          </svg>
+        </button>
+        <div class="top-title" style="font-size:17px;">saied <span style="color:var(--blue-bright)">vpn</span></div>
+        <button class="icon-btn" onclick="goScreen('premium')" aria-label="Premium">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="#e2eeff">
+            <path d="M3 18h18v2H3v-2zm0-2l2-9 5 4 2-6 2 6 5-4 2 9H3z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="power-section">
+        <div id="powerBtn" class="power-ring-outer" onclick="toggleConnection()">
+          <div class="power-ring-border"></div>
+          <svg class="power-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 3v9" />
+            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+          </svg>
+        </div>
+
+        <div class="status-row">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Disconnected</span>
+        </div>
+        <div id="sessionTimer" class="session-timer">00:00:00</div>
+      </div>
+
+      <div class="server-summary-card" onclick="goScreen('servers')">
+        <div class="summary-left">
+          <div id="homeFlag" class="summary-globe">🌐</div>
+          <div>
+            <div class="summary-label">Server</div>
+            <div id="homeServerName" class="summary-val">Add Sublink...</div>
+          </div>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-right">
+          <div id="homeSignal" class="signal-bars idle"><span></span><span></span><span></span></div>
+          <div>
+            <div class="summary-label">Ping</div>
+            <div id="homePing" class="summary-val" style="font-size:14px;">-- ms</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b9bb4" stroke-width="2">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="world-map-box">
+        <svg viewBox="0 0 600 260" fill="none">
+          <g fill="#0e2a57" opacity="0.85">
+            <path d="M62,58 L130,45 L175,68 L158,105 L125,118 L92,102 L68,85 Z" />
+            <path d="M132,126 L168,136 L182,175 L155,222 L136,205 L128,162 Z" />
+            <path d="M262,48 L330,42 L352,72 L322,94 L276,88 L256,70 Z" />
+            <path d="M270,98 L334,102 L352,145 L322,202 L288,192 L268,140 Z" />
+            <path d="M352,44 L478,48 L516,86 L486,125 L418,128 L356,96 Z" />
+            <path d="M464,162 L526,164 L538,205 L485,212 L462,188 Z" />
+          </g>
+          <path d="M140,86 Q220,30 302,72" stroke="#2f95ff" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.85" />
+          <path d="M302,72 Q395,38 475,92" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.75" />
+          <circle cx="140" cy="86" r="4" fill="#3b9eff" />
+          <circle cx="302" cy="72" r="5" fill="#60a5fa" />
+          <circle cx="475" cy="92" r="4" fill="#3b9eff" />
+        </svg>
+      </div>
+    </section>
+
+    <section id="screen-servers" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="goScreen('home')" aria-label="Back">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="top-title">Servers</div>
+        <button class="icon-btn" onclick="toggleSearch()" aria-label="Search">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="searchWrap" class="search-bar-wrap">
+        <input id="searchInput" class="search-input" type="text" placeholder="Search country or server..." oninput="renderServers()" />
+      </div>
+
+      <div class="servers-toolbar">
+        <div class="filter-pills">
+          <button class="filter-pill active" onclick="setFilter('all', this)">All</button>
+          <button class="filter-pill" onclick="setFilter('xray', this)">Xray</button>
+          <button class="filter-pill" onclick="setFilter('quic', this)">Hy2</button>
+          <button class="filter-pill" onclick="setFilter('fast', this)">Fast</button>
+        </div>
+        <button class="btn-sublink-add" onclick="openSublinkModal('text')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          </svg>
+          <span>Sublink</span>
+        </button>
+      </div>
+
+      <div id="sublinkStrip" class="sublink-status-strip">
+        <span id="sublinkCountText">0 servers loaded</span>
+        <div class="sublink-strip-actions">
+          <button class="mini-btn" onclick="pingAllServers()">⚡ Ping</button>
+          <button class="mini-btn" onclick="refreshAllSublinks()">↻ Sub</button>
+          <button class="mini-btn" onclick="clearAllServers()" style="color:#fca5a5;">Clear</button>
+        </div>
+      </div>
+
+      <div id="serversList" class="servers-list"></div>
+
+      <button id="serversConnectBtn" class="btn-primary-glow" onclick="connectFromServers()" disabled>
+        Connect
+      </button>
+    </section>
+
+    <section id="screen-stats" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="goScreen('home')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="top-title">Stats</div>
+        <div style="width:40px;"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Download</div>
+          <div class="stat-value"><span id="statDown">0.00</span><span class="stat-unit">Mbps</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Upload</div>
+          <div class="stat-value"><span id="statUp">0.00</span><span class="stat-unit">Mbps</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Data</div>
+          <div class="stat-value"><span id="statData">0.0</span><span class="stat-unit">MB</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Protocol</div>
+          <div class="stat-value" style="font-size:17px;color:var(--blue-bright);" id="statProto">--</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:14px;font-weight:600;">Live Traffic Monitor</span>
+          <span id="statLiveBadge" style="font-size:12px;color:var(--text-secondary);">Idle</span>
+        </div>
+        <svg id="trafficSvg" viewBox="0 0 320 110" width="100%" height="110">
+          <defs>
+            <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2f95ff" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#2f95ff" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path id="chartArea" d="M0,110 L320,110 Z" fill="url(#chartFill)" />
+          <polyline id="chartLine" points="0,105 320,105" fill="none" stroke="#3b9eff" stroke-width="2.5" stroke-linejoin="round" />
+        </svg>
+      </div>
+    </section>
+
+    <section id="screen-settings" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="goScreen('home')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="top-title">Settings</div>
+        <div style="width:40px;"></div>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-row" onclick="openSublinkModal('text')" style="cursor:pointer;">
+          <div>
+            <div class="setting-title">Add Sublink / Config</div>
+            <div class="setting-desc">Import via Clipboard or QR Code</div>
+          </div>
+          <span style="color:var(--blue-bright);font-weight:600;">+ Add</span>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Auto-Connect</div>
+            <div class="setting-desc">Connect automatically on launch</div>
+          </div>
+          <div id="toggleAutoConnect" class="toggle-switch" onclick="toggleSetting('auto_connect', this)"></div>
+        </div>
+
+        <div class="setting-row" onclick="openSystemVpnSettings()" style="cursor:pointer;">
+          <div>
+            <div class="setting-title">System Kill Switch</div>
+            <div class="setting-desc">Enable "Block connections without VPN" in Android</div>
+          </div>
+          <span style="color:var(--blue-bright);font-weight:600;">Open ›</span>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Split Tunneling (Iran Bypass)</div>
+            <div class="setting-desc">Route Iran domains & IPs directly</div>
+          </div>
+          <div id="toggleSplitTunneling" class="toggle-switch on" onclick="toggleSetting('split_tunneling', this)"></div>
+        </div>
+
+        <div class="setting-row" onclick="clearAllServers()" style="cursor:pointer;">
+          <div>
+            <div class="setting-title" style="color:#f87171;">Reset All Servers & Sublinks</div>
+            <div class="setting-desc">Remove all imported configurations</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-premium" class="screen">
+      <div class="top-bar">
+        <button class="icon-btn" onclick="goScreen('home')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M19 12H5M12 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div></div>
+        <div style="width:40px;"></div>
+      </div>
+
+      <div class="premium-hero">
+        <svg class="crown-big" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 18h18v2H3v-2zm0-2l2-9 5 4 2-6 2 6 5-4 2 9H3z" />
+        </svg>
+        <div class="premium-title">Upgrade to Premium</div>
+        <div class="premium-sub">Unlock more servers, superior speed and ad-free experience.</div>
+      </div>
+
+      <div class="premium-features">
+        <div class="prem-feat"><div class="prem-feat-icon">⚡</div><span>Ultra Fast Xray Core</span></div>
+        <div class="prem-feat"><div class="prem-feat-icon">🌐</div><span>VLESS / VMess / Trojan / SS</span></div>
+        <div class="prem-feat"><div class="prem-feat-icon">🛡️</div><span>No Ads</span></div>
+        <div class="prem-feat"><div class="prem-feat-icon">🇮🇷</div><span>Iran Direct Routing</span></div>
+      </div>
+
+      <button class="btn-primary-glow" onclick="showToast('All features active!'); goScreen('home');">
+        Continue
+      </button>
+    </section>
+  </div>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button class="nav-item active" data-screen="home" onclick="goScreen('home')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z" /></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" data-screen="servers" onclick="goScreen('servers')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/></svg>
+      <span>Servers</span>
+    </button>
+    <button class="nav-item" data-screen="stats" onclick="goScreen('stats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 20V14M12 20V4M18 20V10"/></svg>
+      <span>Stats</span>
+    </button>
+    <button class="nav-item" data-screen="settings" onclick="goScreen('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+
+  <div id="sublinkModal" class="modal-backdrop" onclick="if(event.target===this) closeSublinkModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Import Sublink / Config</div>
+        <button class="icon-btn" onclick="closeSublinkModal()">✕</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button id="tabBtnText" class="modal-tab active" onclick="switchModalTab('text')">📋 Clipboard / Link</button>
+        <button id="tabBtnQr" class="modal-tab" onclick="switchModalTab('qr')">📷 QR Code</button>
+      </div>
+
+      <div id="modalTabText">
+        <textarea id="sublinkInput" class="sublink-textarea" placeholder="Paste Sublink URL (https://...), Base64, or VLESS / VMess / Trojan / SS configs..."></textarea>
+        <div class="modal-btn-row">
+          <button class="btn-secondary" onclick="pasteFromClipboard()">
+            📋 Paste Clipboard
+          </button>
+          <button class="btn-primary-glow" style="flex:1.2;padding:13px;border-radius:14px;" onclick="confirmSublinkText()">
+            Confirm & Load
+          </button>
+        </div>
+      </div>
+
+      <div id="modalTabQr" style="display:none;">
+        <div class="qr-area">
+          <div class="qr-video-box">
+            <video id="qrVideo" playsinline muted></video>
+            <div class="qr-scan-frame"></div>
+            <span id="qrPlaceholder" style="color:var(--text-secondary);font-size:13px;z-index:2;text-align:center;padding:0 18px;">
+              Tap "Start Camera" or upload a QR image from gallery
+            </span>
+          </div>
+          <canvas id="qrCanvas" style="display:none;"></canvas>
+
+          <div id="qrDetectedBox" class="qr-detected-box"></div>
+
+          <div class="modal-btn-row" style="width:100%;margin-top:2px;">
+            <button class="btn-secondary" onclick="startCameraScan()">📷 Start Camera</button>
+            <button class="btn-secondary" onclick="document.getElementById('qrFileInput').click()">🖼️ Gallery QR</button>
+            <input id="qrFileInput" type="file" accept="image/*" style="display:none;" onchange="decodeQrImage(event)" />
+          </div>
+
+          <button id="confirmQrBtn" class="btn-primary-glow" style="display:none;border-radius:14px;padding:13px;" onclick="confirmDetectedQr()">
+            ✓ Confirm QR & Load Servers
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const XRAY_SUPPORTED = ['vless', 'vmess', 'trojan', 'ss'];
+    const SINGBOX_SUPPORTED = ['hy2', 'hysteria2', 'hysteria', 'tuic'];
+    const ALL_SUPPORTED = [...XRAY_SUPPORTED, ...SINGBOX_SUPPORTED];
+
+    let servers = JSON.parse(localStorage.getItem('saied_vpn_servers') || '[]');
+    let savedSublinks = JSON.parse(localStorage.getItem('saied_vpn_sublinks') || '[]');
+    let selectedServerId = localStorage.getItem('saied_vpn_selected') || null;
+    let currentFilter = 'all';
+    let currentScreen = 'splash';
+    let connState = 'disconnected';
+    let chartPoints = Array(20).fill(102);
+    let autoConnectPending = false;
+
+    let qrStream = null;
+    let qrAnimFrame = null;
+    let detectedQrValue = '';
+
+    function hasNativeBridge() {
+      return typeof window.AndroidBridge !== 'undefined';
+    }
+
+    const COUNTRIES = [
+      { keys: ['germany', 'de', 'frankfurt', 'berlin', 'munich', 'آلمان'], name: 'Germany', flag: '🇩🇪' },
+      { keys: ['united states', 'usa', 'us', 'america', 'new york', 'dallas', 'los angeles', 'miami', 'آمریکا'], name: 'United States', flag: '🇺🇸' },
+      { keys: ['netherlands', 'nl', 'amsterdam', 'هلند'], name: 'Netherlands', flag: '🇳🇱' },
+      { keys: ['france', 'fr', 'paris', 'فرانسه'], name: 'France', flag: '🇫🇷' },
+      { keys: ['canada', 'ca', 'toronto', 'montreal', 'کانادا'], name: 'Canada', flag: '🇨🇦' },
+      { keys: ['united kingdom', 'uk', 'gb', 'london', 'انگلیس', 'بریتانیا'], name: 'United Kingdom', flag: '🇬🇧' },
+      { keys: ['japan', 'jp', 'tokyo', 'ژاپن'], name: 'Japan', flag: '🇯🇵' },
+      { keys: ['finland', 'fi', 'helsinki', 'فنلاند'], name: 'Finland', flag: '🇫🇮' },
+      { keys: ['turkey', 'tr', 'istanbul', 'ترکیه'], name: 'Turkey', flag: '🇹🇷' },
+      { keys: ['uae', 'dubai', 'ae', 'امارات', 'دبی'], name: 'UAE', flag: '🇦🇪' },
+      { keys: ['singapore', 'sg', 'سنگاپور'], name: 'Singapore', flag: '🇸🇬' },
+      { keys: ['sweden', 'se', 'stockholm', 'سوئد'], name: 'Sweden', flag: '🇸🇪' },
+      { keys: ['switzerland', 'ch', 'zurich', 'سوئیس'], name: 'Switzerland', flag: '🇨🇭' },
+      { keys: ['poland', 'pl', 'warsaw', 'لهستان'], name: 'Poland', flag: '🇵🇱' },
+      { keys: ['austria', 'at', 'vienna', 'اتریش'], name: 'Austria', flag: '🇦🇹' },
+      { keys: ['italy', 'it', 'milan', 'rome', 'ایتالیا'], name: 'Italy', flag: '🇮🇹' },
+      { keys: ['spain', 'es', 'madrid', 'اسپانیا'], name: 'Spain', flag: '🇪🇸' },
+      { keys: ['russia', 'ru', 'moscow', 'روسیه'], name: 'Russia', flag: '🇷🇺' },
+      { keys: ['korea', 'kr', 'seoul', 'کره'], name: 'South Korea', flag: '🇰🇷' },
+      { keys: ['australia', 'au', 'sydney', 'استرالیا'], name: 'Australia', flag: '🇦🇺' }
+    ];
+
+    function detectCountry(label) {
+      const lower = (label || '').toLowerCase();
+      const flagMatch = label && label.match(/[\u{1F1E6}-\u{1F1FF}]{2}/u);
+      for (const c of COUNTRIES) {
+        for (const k of c.keys) {
+          const regex = k.length <= 2 ? new RegExp(`(^|[^a-z])${k}([^a-z]|$)`, 'i') : null;
+          if ((regex && regex.test(lower)) || (!regex && lower.includes(k))) {
+            return { flag: flagMatch ? flagMatch[0] : c.flag, country: c.name };
+          }
+        }
+      }
+      return { flag: flagMatch ? flagMatch[0] : '🌐', country: label || 'Custom Server' };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2900);
+    }
+
+    function goScreen(name) {
+      currentScreen = name;
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('screen-' + name);
+      if (target) target.classList.add('active');
+
+      const nav = document.getElementById('bottomNav');
+      if (['home', 'stats', 'settings'].includes(name)) {
+        nav.classList.remove('hidden');
+      } else {
+        nav.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.screen === name);
+      });
+
+      if (name === 'servers') renderServers();
+      if (name === 'home') updateHomeCard();
+    }
+
+    window.handleAndroidBack = function() {
+      const modal = document.getElementById('sublinkModal');
+      if (modal.classList.contains('open')) {
+        closeSublinkModal();
+        return true;
+      }
+      if (['servers', 'stats', 'settings', 'premium'].includes(currentScreen)) {
+        goScreen('home');
+        return true;
+      }
+      return false;
+    };
+
+    function toggleSearch() {
+      const w = document.getElementById('searchWrap');
+      w.classList.toggle('open');
+      if (w.classList.contains('open')) {
+        document.getElementById('searchInput').focus();
+      } else {
+        document.getElementById('searchInput').value = '';
+        renderServers();
+      }
+    }
+
+    function setFilter(f, el) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      renderServers();
+    }
+
+    function toggleSetting(key, el) {
+      el.classList.toggle('on');
+      const isOn = el.classList.contains('on');
+      if (hasNativeBridge()) {
+        window.AndroidBridge.saveSetting(key, isOn);
+      }
+      if (key === 'split_tunneling') {
+        showToast('Reconnect VPN to apply routing change');
+      }
+    }
+
+    function openSystemVpnSettings() {
+      if (hasNativeBridge()) {
+        window.AndroidBridge.openVpnSettings();
+      } else {
+        showToast('Open Android Settings > Network > VPN');
+      }
+    }
+
+    window.onNativeSettingsLoaded = function(autoConnect, splitTunneling) {
+      document.getElementById('toggleAutoConnect').classList.toggle('on', !!autoConnect);
+      document.getElementById('toggleSplitTunneling').classList.toggle('on', !!splitTunneling);
+      if (autoConnect && connState === 'disconnected' && selectedServerId && servers.length > 0 && !autoConnectPending) {
+        autoConnectPending = true;
+        goScreen('home');
+        setTimeout(() => {
+          if (connState === 'disconnected') toggleConnection();
+        }, 400);
+      }
+    };
+
+    function saveState() {
+      localStorage.setItem('saied_vpn_servers', JSON.stringify(servers));
+      localStorage.setItem('saied_vpn_sublinks', JSON.stringify(savedSublinks));
+      if (selectedServerId) localStorage.setItem('saied_vpn_selected', selectedServerId);
+      else localStorage.removeItem('saied_vpn_selected');
+    }
+
+    function formatPing(ping) {
+      if (ping === null || ping === undefined) return { text: '-- ms', cls: 'idle', sig: 'idle' };
+      if (ping === -2) return { text: 'UDP', cls: 'udp', sig: 'idle' };
+      if (ping < 0) return { text: 'Timeout', cls: 'err', sig: 'low' };
+      if (ping < 180) return { text: `${ping} ms`, cls: '', sig: '' };
+      if (ping < 400) return { text: `${ping} ms`, cls: 'med', sig: 'med' };
+      return { text: `${ping} ms`, cls: 'err', sig: 'low' };
+    }
+
+    function renderServers() {
+      const listEl = document.getElementById('serversList');
+      const strip = document.getElementById('sublinkStrip');
+      const connectBtn = document.getElementById('serversConnectBtn');
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      if (servers.length === 0) {
+        strip.classList.remove('visible');
+        connectBtn.disabled = true;
+        listEl.innerHTML = `
+          <div class="empty-servers">
+            <div class="empty-icon">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </div>
+            <div class="empty-title">No Servers Added Yet</div>
+            <div class="empty-desc">Upload your Sublink or Config via Clipboard or QR Code to load your countries.</div>
+            <div class="empty-quick-btns">
+              <button class="quick-action-btn" onclick="openSublinkModal('text')">
+                <span style="font-size:20px;">📋</span>
+                <span>Clipboard / Link</span>
+              </button>
+              <button class="quick-action-btn" onclick="openSublinkModal('qr')">
+                <span style="font-size:20px;">📷</span>
+                <span>QR Code</span>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      strip.classList.add('visible');
+      document.getElementById('sublinkCountText').textContent = `${servers.length} server${servers.length > 1 ? 's' : ''}`;
+
+      const filtered = servers.filter(s => {
+        if (currentFilter === 'xray' && !XRAY_SUPPORTED.includes(s.protocol)) return false;
+        if (currentFilter === 'quic' && !SINGBOX_SUPPORTED.includes(s.protocol)) return false;
+        if (currentFilter === 'fast' && !(typeof s.ping === 'number' && s.ping > 0 && s.ping < 250)) return false;
+        if (query && !s.name.toLowerCase().includes(query) && !s.protocol.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      if (!selectedServerId && servers.length > 0) {
+        selectedServerId = servers[0].id;
+        saveState();
+      }
+      connectBtn.disabled = !selectedServerId;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center;color:var(--text-secondary);padding:40px 10px;font-size:14px;">No matching servers found.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(s => {
+        const isSel = s.id === selectedServerId;
+        const isXray = XRAY_SUPPORTED.includes(s.protocol);
+        const isSingBox = SINGBOX_SUPPORTED.includes(s.protocol);
+        const supported = isXray || isSingBox;
+        const pf = formatPing(s.ping);
+        const protoLabel = isXray ? `${s.protocol} • xray` : (isSingBox ? `${s.protocol} • sing-box` : `${s.protocol} • unsupported`);
+        return `
+          <div class="server-item ${isSel ? 'selected' : ''}" data-id="${escapeHtml(s.id)}" onclick="selectServer('${s.id}')">
+            <div class="server-left">
+              <div class="flag-circle">${s.flag}</div>
+              <div class="server-meta">
+                <div class="server-name">${escapeHtml(s.name)}</div>
+                <div class="server-proto ${supported ? '' : 'unsupported'}">${escapeHtml(protoLabel)}</div>
+              </div>
+            </div>
+            <div class="server-right">
+              <span class="ping-badge ${pf.cls}">${pf.text}</span>
+              <div class="signal-bars ${pf.sig}"><span></span><span></span><span></span></div>
+              <div class="radio-dot"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function selectServer(id) {
+      selectedServerId = id;
+      saveState();
+      renderServers();
+      updateHomeCard();
+    }
+
+    function updateHomeCard() {
+      const s = servers.find(x => x.id === selectedServerId);
+      const flagEl = document.getElementById('homeFlag');
+      const nameEl = document.getElementById('homeServerName');
+      const pingEl = document.getElementById('homePing');
+      const sigEl = document.getElementById('homeSignal');
+
+      if (!s) {
+        flagEl.textContent = '🌐';
+        nameEl.textContent = 'Add Sublink...';
+        pingEl.textContent = '-- ms';
+        sigEl.className = 'signal-bars idle';
+        document.getElementById('statProto').textContent = '--';
+        return;
+      }
+
+      const pf = formatPing(s.ping);
+      flagEl.textContent = s.flag;
+      nameEl.textContent = s.name;
+      pingEl.textContent = pf.text;
+      sigEl.className = 'signal-bars ' + pf.sig;
+      document.getElementById('statProto').textContent = s.protocol.toUpperCase();
+    }
+
+    function connectFromServers() {
+      if (!selectedServerId) {
+        showToast('Please select a server first');
+        return;
+      }
+      goScreen('home');
+      const s = servers.find(x => x.id === selectedServerId);
+      if (!s) return;
+      if (!ALL_SUPPORTED.includes(s.protocol)) {
+        showToast(`${s.protocol.toUpperCase()} is not supported (SSR)`);
+        return;
+      }
+      if (hasNativeBridge()) {
+        window.AndroidBridge.connectVpn(s.raw, s.name, s.protocol);
+      } else {
+        showToast('Install the APK to connect real VPN');
+      }
+    }
+
+    function toggleConnection() {
+      if (servers.length === 0 || !selectedServerId) {
+        showToast('Add a Sublink in Servers first!');
+        goScreen('servers');
+        return;
+      }
+
+      const s = servers.find(x => x.id === selectedServerId);
+      if (!s) return;
+
+      if (!hasNativeBridge()) {
+        showToast('VPN core is only active inside the Android APK');
+        return;
+      }
+
+      if (connState === 'disconnected' || connState === 'error') {
+        if (!ALL_SUPPORTED.includes(s.protocol)) {
+          showToast(`${s.protocol.toUpperCase()} is not supported by Xray or sing-box`);
+          return;
+        }
+        window.AndroidBridge.connectVpn(s.raw, s.name, s.protocol);
+      } else {
+        window.AndroidBridge.disconnectVpn();
+      }
+    }
+
+    window.onVpnStateChanged = function(state, message) {
+      connState = state;
+      const btn = document.getElementById('powerBtn');
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      const badge = document.getElementById('statLiveBadge');
+
+      if (state === 'connected') {
+        btn.className = 'power-ring-outer connected';
+        dot.className = 'status-dot connected';
+        txt.textContent = 'Connected';
+        badge.textContent = 'Active';
+        badge.style.color = '#22c55e';
+        if (currentScreen === 'splash') goScreen('home');
+      } else if (state === 'connecting') {
+        btn.className = 'power-ring-outer connecting';
+        dot.className = 'status-dot connecting';
+        txt.textContent = 'Connecting...';
+        badge.textContent = 'Connecting';
+        badge.style.color = '#f59e0b';
+      } else if (state === 'error') {
+        btn.className = 'power-ring-outer';
+        dot.className = 'status-dot error';
+        txt.textContent = 'Connection Failed';
+        document.getElementById('sessionTimer').textContent = '00:00:00';
+        document.getElementById('statDown').textContent = '0.00';
+        document.getElementById('statUp').textContent = '0.00';
+        badge.textContent = 'Error';
+        badge.style.color = '#ef4444';
+        if (message) showToast(message);
+      } else {
+        btn.className = 'power-ring-outer';
+        dot.className = 'status-dot';
+        txt.textContent = 'Disconnected';
+        document.getElementById('sessionTimer').textContent = '00:00:00';
+        document.getElementById('statDown').textContent = '0.00';
+        document.getElementById('statUp').textContent = '0.00';
+        badge.textContent = 'Idle';
+        badge.style.color = 'var(--text-secondary)';
+      }
+    };
+
+    window.onVpnStats = function(downMbps, upMbps, totalMB, durationSec) {
+      const h = String(Math.floor(durationSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((durationSec % 3600) / 60)).padStart(2, '0');
+      const s = String(durationSec % 60).padStart(2, '0');
+      document.getElementById('sessionTimer').textContent = `${h}:${m}:${s}`;
+      document.getElementById('statDown').textContent = Number(downMbps).toFixed(2);
+      document.getElementById('statUp').textContent = Number(upMbps).toFixed(2);
+      document.getElementById('statData').textContent = Number(totalMB).toFixed(1);
+
+      chartPoints.shift();
+      chartPoints.push(104 - Math.min(92, Number(downMbps) * 4.5));
+      updateChart();
+    };
+
+    window.onTunnelVerified = function(ok, latencyMs, message) {
+      if (connState !== 'connected') return;
+      const txt = document.getElementById('statusText');
+      if (ok) {
+        txt.textContent = `Connected (${latencyMs} ms)`;
+        const pingEl = document.getElementById('homePing');
+        if (pingEl && (pingEl.textContent === 'UDP' || pingEl.textContent === '-- ms' || pingEl.textContent === 'Timeout')) {
+          pingEl.textContent = `${latencyMs} ms`;
+        }
+        showToast(message || `Connected • Real delay: ${latencyMs} ms`);
+      } else {
+        txt.textContent = 'Connected (No Internet)';
+        showToast(message || 'Tunnel up, but server did not respond');
+      }
+    };
+
+    function updateChart() {
+      const step = 320 / (chartPoints.length - 1);
+      const pts = chartPoints.map((y, i) => `${(i * step).toFixed(1)},${y.toFixed(1)}`).join(' ');
+      document.getElementById('chartLine').setAttribute('points', pts);
+      document.getElementById('chartArea').setAttribute('d', `M0,110 L${pts.replace(/ /g, ' L')} L320,110 Z`);
+    }
+
+    function pingAllServers() {
+      if (!hasNativeBridge()) {
+        showToast('Real TCP ping works inside the Android APK');
+        return;
+      }
+      if (servers.length === 0) return;
+      const hasUdp = servers.some(s => SINGBOX_SUPPORTED.includes(s.protocol));
+      showToast(hasUdp ? 'Testing TCP ping (Hy2/TUIC tested on connect)...' : `Testing ${servers.length} server(s)...`);
+      for (const s of servers) {
+        s.ping = null;
+        window.AndroidBridge.pingServer(s.id, s.raw);
+      }
+      renderServers();
+    }
+
+    window.onServerPing = function(id, pingMs) {
+      const s = servers.find(x => x.id === id);
+      if (!s) return;
+      s.ping = pingMs;
+      saveState();
+      if (currentScreen === 'servers') {
+        if (currentFilter === 'fast') {
+          renderServers();
+        } else {
+          const row = document.querySelector(`.server-item[data-id="${id.replace(/"/g, '')}"]`);
+          if (row) {
+            const pf = formatPing(pingMs);
+            const badge = row.querySelector('.ping-badge');
+            const sig = row.querySelector('.signal-bars');
+            if (badge) {
+              badge.className = `ping-badge ${pf.cls}`;
+              badge.textContent = pf.text;
+            }
+            if (sig) {
+              sig.className = `signal-bars ${pf.sig}`;
+            }
+          } else {
+            renderServers();
+          }
+        }
+      }
+      if (id === selectedServerId) updateHomeCard();
+    };
+
+    function safeBase64Decode(str) {
+      try {
+        const cleaned = String(str || '').replace(/\uFEFF/g, '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+        if (!cleaned) return null;
+        const padded = cleaned + '='.repeat((4 - cleaned.length % 4) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function parseConfigsFromText(rawText) {
+      let text = String(rawText || '').replace(/\uFEFF/g, '').trim();
+      if (!text) return [];
+
+      if (!/(vless|vmess|trojan|ssr|ss|hysteria2|hysteria|hy2|tuic):\/\//i.test(text)) {
+        const decoded = safeBase64Decode(text);
+        if (decoded) text = decoded;
+      }
+
+      const lines = text.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      for (const line of lines) {
+        const protoMatch = line.match(/^(vless|vmess|trojan|ssr|ss|hysteria2|hysteria|hy2|tuic):\/\//i);
+        if (!protoMatch) continue;
+        const proto = protoMatch[1].toLowerCase();
+        let label = '';
+
+        if (proto === 'vmess') {
+          const jsonStr = safeBase64Decode(line.slice(8));
+          if (jsonStr) {
+            try {
+              const obj = JSON.parse(jsonStr);
+              label = obj.ps || obj.add || 'VMess Server';
+            } catch {}
+          }
+        } else {
+          const hashIdx = line.indexOf('#');
+          if (hashIdx !== -1) {
+            try { label = decodeURIComponent(line.slice(hashIdx + 1)); }
+            catch { label = line.slice(hashIdx + 1); }
+          }
+        }
+
+        if (!label) label = proto.toUpperCase() + ' Node';
+        const detected = detectCountry(label);
+        const cleanName = label.replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, '').trim() || detected.country;
+
+        parsed.push({
+          id: 'srv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: cleanName,
+          flag: detected.flag,
+          protocol: proto,
+          ping: null,
+          raw: line
+        });
+      }
+      return parsed;
+    }
+
+    function applyImportedConfigs(imported, sourceUrl) {
+      if (imported.length === 0) {
+        showToast('No valid configs found');
+        return;
+      }
+      const prevSelectedRaw = (servers.find(x => x.id === selectedServerId) || {}).raw || null;
+      let nextServers = servers;
+      if (sourceUrl) {
+        if (!savedSublinks.includes(sourceUrl)) {
+          savedSublinks.push(sourceUrl);
+        }
+        nextServers = nextServers.filter(s => s.sourceUrl !== sourceUrl);
+      }
+      const tagged = imported.map(s => sourceUrl ? { ...s, sourceUrl } : s);
+      const seen = new Set();
+      const merged = [];
+      for (const s of [...tagged, ...nextServers]) {
+        const key = (s.raw || '').trim();
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        merged.push(s);
+      }
+      servers = merged;
+      const keepPrev = prevSelectedRaw ? servers.find(x => x.raw === prevSelectedRaw) : null;
+      selectedServerId = keepPrev ? keepPrev.id : (servers[0] ? servers[0].id : null);
+      saveState();
+      renderServers();
+      updateHomeCard();
+      closeSublinkModal();
+      showToast(`Loaded ${imported.length} server${imported.length > 1 ? 's' : ''}!`);
+      if (hasNativeBridge()) {
+        for (const s of tagged) {
+          if (servers.some(x => x.id === s.id)) {
+            window.AndroidBridge.pingServer(s.id, s.raw);
+          }
+        }
+      }
+    }
+
+    window.onSublinkResult = function(url, body, error) {
+      if (error || !body) {
+        showToast('Sublink failed: ' + (error || 'Empty response'));
+        return;
+      }
+      const imported = parseConfigsFromText(body);
+      if (imported.length === 0) {
+        showToast('Sublink returned no valid configs');
+        return;
+      }
+      applyImportedConfigs(imported, url);
+    };
+
+    async function processSublinkInput(inputStr) {
+      const trimmed = (inputStr || '').trim();
+      if (!trimmed) {
+        showToast('Input is empty');
+        return;
+      }
+
+      if (/^https?:\/\//i.test(trimmed) && !/\s/.test(trimmed)) {
+        showToast('Fetching sublink...');
+        if (hasNativeBridge()) {
+          window.AndroidBridge.fetchSublink(trimmed);
+          return;
+        }
+        try {
+          const res = await fetch(trimmed);
+          if (res.ok) {
+            const text = await res.text();
+            applyImportedConfigs(parseConfigsFromText(text), trimmed);
+            return;
+          }
+        } catch {}
+        showToast('Could not fetch URL in browser (CORS)');
+        return;
+      }
+
+      const imported = parseConfigsFromText(trimmed);
+      applyImportedConfigs(imported, null);
+    }
+
+    function refreshAllSublinks() {
+      if (savedSublinks.length === 0) {
+        showToast('No Sublink URLs saved to update');
+        return;
+      }
+      for (const url of savedSublinks) {
+        processSublinkInput(url);
+      }
+    }
+
+    function clearAllServers() {
+      if (servers.length === 0 && savedSublinks.length === 0) return;
+      servers = [];
+      savedSublinks = [];
+      selectedServerId = null;
+      if (connState !== 'disconnected' && hasNativeBridge()) {
+        window.AndroidBridge.disconnectVpn();
+      }
+      saveState();
+      renderServers();
+      updateHomeCard();
+      showToast('All servers cleared');
+    }
+
+    function openSublinkModal(tab = 'text') {
+      document.getElementById('sublinkModal').classList.add('open');
+      switchModalTab(tab);
+    }
+
+    function closeSublinkModal() {
+      stopCameraScan();
+      document.getElementById('sublinkModal').classList.remove('open');
+    }
+
+    function switchModalTab(tab) {
+      const isText = tab === 'text';
+      document.getElementById('tabBtnText').classList.toggle('active', isText);
+      document.getElementById('tabBtnQr').classList.toggle('active', !isText);
+      document.getElementById('modalTabText').style.display = isText ? 'block' : 'none';
+      document.getElementById('modalTabQr').style.display = isText ? 'none' : 'block';
+      if (isText) stopCameraScan();
+    }
+
+    async function pasteFromClipboard() {
+      if (hasNativeBridge()) {
+        const text = window.AndroidBridge.readClipboard();
+        if (text) {
+          document.getElementById('sublinkInput').value = text;
+          showToast('Pasted from clipboard! Tap Confirm & Load.');
+        } else {
+          showToast('Clipboard is empty');
+        }
+        return;
+      }
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          document.getElementById('sublinkInput').value = text;
+          showToast('Pasted from clipboard!');
+        } else {
+          showToast('Clipboard is empty');
+        }
+      } catch {
+        showToast('Long-press the box and tap Paste');
+        document.getElementById('sublinkInput').focus();
+      }
+    }
+
+    function confirmSublinkText() {
+      processSublinkInput(document.getElementById('sublinkInput').value);
+    }
+
+    async function startCameraScan() {
+      stopCameraScan();
+      const video = document.getElementById('qrVideo');
+      const placeholder = document.getElementById('qrPlaceholder');
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = qrStream;
+        await video.play();
+        placeholder.style.display = 'none';
+        scanCameraFrame();
+      } catch (err) {
+        showToast('Camera unavailable. Use Gallery QR instead.');
+      }
+    }
+
+    function scanCameraFrame() {
+      const video = document.getElementById('qrVideo');
+      const canvas = document.getElementById('qrCanvas');
+      if (!qrStream || video.readyState !== video.HAVE_ENOUGH_DATA) {
+        qrAnimFrame = requestAnimationFrame(scanCameraFrame);
+        return;
+      }
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+      if (window.jsQR) {
+        const code = jsQR(imgData.data, imgData.width, imgData.height);
+        if (code && code.data) {
+          onQrDetected(code.data);
+          stopCameraScan();
+          return;
+        }
+      }
+      qrAnimFrame = requestAnimationFrame(scanCameraFrame);
+    }
+
+    function stopCameraScan() {
+      if (qrAnimFrame) cancelAnimationFrame(qrAnimFrame);
+      if (qrStream) {
+        qrStream.getTracks().forEach(t => t.stop());
+        qrStream = null;
+      }
+      const placeholder = document.getElementById('qrPlaceholder');
+      if (placeholder) placeholder.style.display = 'block';
+    }
+
+    function decodeQrImage(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('qrCanvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          if (window.jsQR) {
+            const code = jsQR(imgData.data, imgData.width, imgData.height);
+            if (code && code.data) {
+              onQrDetected(code.data);
+            } else {
+              showToast('No QR Code found in this image');
+            }
+          } else {
+            showToast('QR decoder not loaded');
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function onQrDetected(data) {
+      detectedQrValue = data;
+      const box = document.getElementById('qrDetectedBox');
+      box.style.display = 'block';
+      box.textContent = 'QR Detected: ' + (data.length > 90 ? data.slice(0, 90) + '...' : data);
+      document.getElementById('confirmQrBtn').style.display = 'block';
+      showToast('QR Code detected! Tap Confirm.');
+    }
+
+    function confirmDetectedQr() {
+      if (!detectedQrValue) return;
+      processSublinkInput(detectedQrValue);
+      detectedQrValue = '';
+      document.getElementById('qrDetectedBox').style.display = 'none';
+      document.getElementById('confirmQrBtn').style.display = 'none';
+    }
+
+    updateHomeCard();
+    renderServers();
+    if (hasNativeBridge()) {
+      window.AndroidBridge.syncState();
+    }
+  </script>
+</body>
+</html>

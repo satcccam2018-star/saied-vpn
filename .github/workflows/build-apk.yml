@@ -1,0 +1,213 @@
+name: Build Saied VPN APK (Xray + sing-box + VpnService)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 34 & NDK r26d
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+          NDK_DIR="$SDK_ROOT/ndk/26.3.11579264"
+          test -x "$NDK_DIR/ndk-build" || { echo "ERROR: ndk-build missing at $NDK_DIR"; exit 1; }
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Download Xray-core (arm64-v8a) & Geo assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/assets /tmp/xray
+          python3 - << 'PY'
+          import json, os, urllib.request
+          req = urllib.request.Request(
+              "https://api.github.com/repos/XTLS/Xray-core/releases/latest",
+              headers={"Accept": "application/vnd.github+json", "User-Agent": "saied-vpn-ci"}
+          )
+          tok = os.environ.get("GH_TOKEN")
+          if tok:
+              req.add_header("Authorization", f"Bearer {tok}")
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              data = json.load(resp)
+          url = None
+          assets = data.get("assets", [])
+          for asset in assets:
+              if asset["name"] == "Xray-android-arm64-v8a.zip":
+                  url = asset["browser_download_url"]
+                  break
+          if not url:
+              names = [a.get("name") for a in assets]
+              raise SystemExit(f"Xray-android-arm64-v8a.zip not found. Available: {names}")
+          print(f"Downloading Xray {data.get('tag_name')}: {url}")
+          urllib.request.urlretrieve(url, "/tmp/xray/xray.zip")
+          PY
+          unzip -o /tmp/xray/xray.zip -d /tmp/xray
+          test -f /tmp/xray/xray || { echo "ERROR: xray binary missing after unzip"; exit 1; }
+          cp /tmp/xray/xray app/src/main/jniLibs/arm64-v8a/libxray.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libxray.so
+          file app/src/main/jniLibs/arm64-v8a/libxray.so
+          [ -f /tmp/xray/geoip.dat ] && cp /tmp/xray/geoip.dat app/src/main/assets/geoip.dat || echo "Warning: geoip.dat not in release"
+          [ -f /tmp/xray/geosite.dat ] && cp /tmp/xray/geosite.dat app/src/main/assets/geosite.dat || echo "Warning: geosite.dat not in release"
+          python3 - << 'PY'
+          import os
+          for fn, tokens in [
+              ("app/src/main/assets/geosite.dat", [b"CATEGORY-IR", b"category-ir"]),
+              ("app/src/main/assets/geoip.dat", [b"IR", b"PRIVATE"]),
+          ]:
+              if os.path.exists(fn):
+                  data = open(fn, "rb").read()
+                  found = {t.decode(): (t in data) for t in tokens}
+                  print(f"{fn} ({len(data)} bytes) markers:", found)
+          PY
+
+      - name: Download sing-box (android-arm64) for Hysteria2 / Hysteria / TUIC
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf /tmp/singbox
+          mkdir -p /tmp/singbox app/src/main/jniLibs/arm64-v8a
+          python3 - << 'PY'
+          import json, os, urllib.request
+          headers = {"Accept": "application/vnd.github+json", "User-Agent": "saied-vpn-ci"}
+          tok = os.environ.get("GH_TOKEN")
+          if tok:
+              headers["Authorization"] = f"Bearer {tok}"
+
+          def fetch_json(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.load(resp)
+
+          def pick_asset(release):
+              for asset in release.get("assets", []):
+                  name = asset.get("name", "")
+                  low = name.lower()
+                  if "android-arm64" in low and (low.endswith(".tar.gz") or low.endswith(".zip")):
+                      if "debug" not in low:
+                          return name, asset["browser_download_url"]
+              return None, None
+
+          latest = fetch_json("https://api.github.com/repos/SagerNet/sing-box/releases/latest")
+          asset_name, asset_url = pick_asset(latest)
+          tag = latest.get("tag_name")
+          if not asset_url:
+              releases = fetch_json("https://api.github.com/repos/SagerNet/sing-box/releases?per_page=15")
+              for rel in releases:
+                  if rel.get("prerelease") or rel.get("draft"):
+                      continue
+                  asset_name, asset_url = pick_asset(rel)
+                  if asset_url:
+                      tag = rel.get("tag_name")
+                      break
+          if not asset_url:
+              names = [a.get("name") for a in latest.get("assets", [])]
+              raise SystemExit(f"sing-box android-arm64 archive not found. Latest assets: {names}")
+          print(f"Downloading sing-box {tag}: {asset_name} -> {asset_url}")
+          out_ext = ".zip" if asset_name.lower().endswith(".zip") else ".tar.gz"
+          out_path = f"/tmp/singbox/singbox{out_ext}"
+          urllib.request.urlretrieve(asset_url, out_path)
+          with open("/tmp/singbox/archive_path.txt", "w") as f:
+              f.write(out_path)
+          PY
+          ARCHIVE="$(cat /tmp/singbox/archive_path.txt)"
+          if [[ "$ARCHIVE" == *.zip ]]; then
+            unzip -o "$ARCHIVE" -d /tmp/singbox/ext
+          else
+            mkdir -p /tmp/singbox/ext
+            tar -xzf "$ARCHIVE" -C /tmp/singbox/ext
+          fi
+          SB_BIN="$(find /tmp/singbox/ext -type f -name 'sing-box' | head -n 1)"
+          if [ -z "$SB_BIN" ]; then
+            echo "ERROR: sing-box binary not found after extract"
+            find /tmp/singbox/ext -maxdepth 3 || true
+            exit 1
+          fi
+          cp "$SB_BIN" app/src/main/jniLibs/arm64-v8a/libsingbox.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libsingbox.so
+          file app/src/main/jniLibs/arm64-v8a/libsingbox.so
+          READELF_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          if [ -x "$READELF_BIN" ]; then
+            "$READELF_BIN" -h app/src/main/jniLibs/arm64-v8a/libsingbox.so | grep -E "Class:|Type:|Machine:" || true
+            "$READELF_BIN" -d app/src/main/jniLibs/arm64-v8a/libsingbox.so | grep "NEEDED" || true
+          fi
+          ls -lh app/src/main/jniLibs/arm64-v8a/
+
+      - name: Build hev-socks5-tunnel (arm64-v8a)
+        run: |
+          rm -rf /tmp/hev-socks5-tunnel
+          git clone --depth 1 --recursive https://github.com/heiher/hev-socks5-tunnel.git /tmp/hev-socks5-tunnel
+          cd /tmp/hev-socks5-tunnel
+          git submodule update --init --recursive
+          if [ -f jni/Android.mk ]; then
+            "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_ABI=arm64-v8a APP_PLATFORM=android-26 PKGNAME=hev/htproxy CLSNAME=TProxyService -j"$(nproc)"
+          else
+            APP_MK_ARG=""
+            if [ -f Application.mk ]; then
+              APP_MK_ARG="NDK_APPLICATION_MK=Application.mk"
+            fi
+            "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk $APP_MK_ARG APP_ABI=arm64-v8a APP_PLATFORM=android-26 PKGNAME=hev/htproxy CLSNAME=TProxyService -j"$(nproc)"
+          fi
+          SO_PATH=$(find /tmp/hev-socks5-tunnel -name "libhev-socks5-tunnel.so" -path "*arm64-v8a*" | head -n 1)
+          if [ -z "$SO_PATH" ]; then
+            echo "ERROR: libhev-socks5-tunnel.so not produced"
+            find /tmp/hev-socks5-tunnel -name "*.so" || true
+            exit 1
+          fi
+          NM_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          [ -x "$NM_BIN" ] || NM_BIN="nm"
+          "$NM_BIN" -D "$SO_PATH" | grep -q "JNI_OnLoad" || { echo "ERROR: JNI_OnLoad not exported in $SO_PATH"; exit 1; }
+          strings "$SO_PATH" | grep -q "TProxyStartService" || { echo "ERROR: TProxyStartService missing in $SO_PATH"; exit 1; }
+          strings "$SO_PATH" | grep -q "hev/htproxy" || { echo "ERROR: hev/htproxy class registration missing in $SO_PATH"; exit 1; }
+          cp "$SO_PATH" "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libhev-socks5-tunnel.so"
+          ls -lh "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/"
+
+      - name: Download jsQR locally for offline QR scanning
+        run: |
+          if ! curl -fsSL "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" -o app/src/main/assets/jsQR.min.js; then
+            curl -fsSL "https://unpkg.com/jsqr@1.4.0/dist/jsQR.min.js" -o app/src/main/assets/jsQR.min.js || echo "Warning: jsQR download failed"
+          fi
+          ls -lh app/src/main/assets/jsQR.min.js || true
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Verify native libraries inside APK
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK" || { echo "ERROR: APK missing"; exit 1; }
+          ls -lh "$APK"
+          unzip -l "$APK" | grep "lib/arm64-v8a/"
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libxray.so" || { echo "ERROR: libxray.so missing from APK"; exit 1; }
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libsingbox.so" || { echo "ERROR: libsingbox.so missing from APK"; exit 1; }
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libhev-socks5-tunnel.so" || { echo "ERROR: libhev-socks5-tunnel.so missing from APK"; exit 1; }
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: saied-vpn-dualcore-arm64-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
