@@ -55,7 +55,7 @@ class SaiedVpnService : VpnService() {
         fun detectCoreType(rawConfig: String): CoreType? {
             return when {
                 XrayConfigBuilder.isSupportedByXray(rawConfig) -> CoreType.XRAY
-                SingBoxConfigBuilder.isSupportedBySingBox(rawConfig) -> CoreType.XRAY
+                SingBoxConfigBuilder.isSupportedBySingBox(rawConfig) -> CoreType.SING_BOX
                 else -> null
             }
         }

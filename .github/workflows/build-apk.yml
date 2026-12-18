@@ -87,10 +87,16 @@ jobs:
                   print(f"{fn} ({len(data)} bytes) markers:", found)
           PY
 
-      - name: Skip sing-box (Xray-only)
+      - name: Download sing-box (android-arm64)
         run: |
-          rm -f app/src/main/jniLibs/arm64-v8a/libsingbox.so
-          echo "Xray-only build"
+          mkdir -p app/src/main/jniLibs/arm64-v8a /tmp/sb
+          SB_URL=$(curl -s https://api.github.com/repos/SagerNet/sing-box/releases/latest | grep -o "https://[^"]*android-arm64\.tar\.gz" | head -n 1)
+          echo "Downloading $SB_URL"
+          curl -fSL "$SB_URL" -o /tmp/sb/sb.tar.gz
+          tar -xzf /tmp/sb/sb.tar.gz -C /tmp/sb
+          SB_BIN=$(find /tmp/sb -type f -name "sing-box" | head -n 1)
+          cp "$SB_BIN" app/src/main/jniLibs/arm64-v8a/libsingbox.so
+          chmod +x app/src/main/jniLibs/arm64-v8a/libsingbox.so
       - name: Build hev-socks5-tunnel (arm64-v8a)
         run: |
           rm -rf /tmp/hev-socks5-tunnel
