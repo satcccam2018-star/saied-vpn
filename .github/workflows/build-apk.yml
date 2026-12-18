@@ -90,7 +90,7 @@ jobs:
       - name: Download sing-box (android-arm64)
         run: |
           mkdir -p app/src/main/jniLibs/arm64-v8a /tmp/sb
-          SB_URL=$(curl -s https://api.github.com/repos/SagerNet/sing-box/releases/latest | grep -o "https://[^"]*android-arm64\.tar\.gz" | head -n 1)
+          SB_URL=$(curl -s https://api.github.com/repos/SagerNet/sing-box/releases/latest | grep -o 'https://[^"]*android-arm64.tar.gz' | head -n 1)
           echo "Downloading $SB_URL"
           curl -fSL "$SB_URL" -o /tmp/sb/sb.tar.gz
           tar -xzf /tmp/sb/sb.tar.gz -C /tmp/sb
