@@ -118,6 +118,14 @@ class SaiedVpnService : VpnService() {
                 val serverName = intent.getStringExtra(EXTRA_SERVER_NAME).orEmpty().ifBlank { "saied vpn" }
                 val protocol = intent.getStringExtra(EXTRA_PROTOCOL).orEmpty()
                 val splitTunneling = intent.getBooleanExtra(EXTRA_SPLIT_TUNNELING, true)
+                if (rawConfig.isNotBlank()) {
+                    getSharedPreferences("saied_vpn_prefs", MODE_PRIVATE).edit()
+                        .putString("tile_raw_config", rawConfig)
+                        .putString("tile_server_name", serverName)
+                        .putString("tile_protocol", protocol)
+                        .putBoolean("tile_split_tunneling", splitTunneling)
+                        .apply()
+                }
                 val coreLabel = detectCoreType(rawConfig)?.displayName ?: "core"
 
                 val gen = connectGeneration.incrementAndGet()
@@ -323,6 +331,8 @@ class SaiedVpnService : VpnService() {
             }
 
             isRunning.set(true)
+        getSharedPreferences("saied_vpn_prefs", MODE_PRIVATE).edit().putBoolean("tile_is_running", true).apply()
+        SaiedTileService.requestUpdate(this)
             sessionStartMs = System.currentTimeMillis()
             prevRxBytes = 0L
             prevTxBytes = 0L
@@ -720,6 +730,8 @@ class SaiedVpnService : VpnService() {
 
     private fun stopCoreOnly() {
         isRunning.set(false)
+        getSharedPreferences("saied_vpn_prefs", MODE_PRIVATE).edit().putBoolean("tile_is_running", false).apply()
+        SaiedTileService.requestUpdate(this)
         statsExecutor?.shutdownNow()
         statsExecutor = null
 
