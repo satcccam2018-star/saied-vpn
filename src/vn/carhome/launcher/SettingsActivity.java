@@ -17,7 +17,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * Cài đặt Car Home (2026-11-23, chủ xe yêu cầu): mở từ ô "Cài đặt" ở màn hình chính (cài đặt của xe vẫn vào từ bảng
+ * Cài đặt Car Home (2026-11-23, chủ xe yêu cầu): mở từ ô "Settings" ở màn hình chính (cài đặt của xe vẫn vào từ bảng
  * kéo xuống của hãng). Hiện chọn "Giao diện màn hình chính": 6 kiểu, mỗi kiểu một ảnh thu nhỏ vẽ thật bằng chính
  * HomeView (không dùng ảnh có sẵn). Chạm một kiểu: lưu lại, đánh dấu, rồi quay về màn hình chính với kiểu mới.
  *
@@ -93,7 +93,7 @@ public final class SettingsActivity extends Activity {
         private static final int ON_GREEN = 0xFF34C759; // công tắc bật: xanh lá như iOS
         // Trang: 0 kiểu, 1 bố cục, 2 tự đổi, 3..5 = nhóm công tắc Features.PAGES, 6 nhật ký
         private static final int PG_STYLE = 0, PG_LAYOUT = 1, PG_AUTO = 2, PG_FEAT = 3, PG_LOG = 6, PG_STATS = 7, PG_SOUND = 8, PG_PERM = 9, PG_DONATE = 10; // PG_STATS / PG_SOUND / PG_PERM: mở màn riêng; PG_DONATE: mã QR ủng hộ (cuối danh mục)
-        private static final String[] PG_NAMES = {"Giao diện", "Bố cục", "Tự đổi", Features.PAGES[0], Features.PAGES[1], Features.PAGES[2], "Nhật ký", "Thông số xe", "Âm thanh", "Quyền ứng dụng", "Ủng hộ tôi"};
+        private static final String[] PG_NAMES = {"Themes", "Layout", "Auto Theme", Features.PAGES[0], Features.PAGES[1], Features.PAGES[2], "Logs", "Car Stats", "Audio", "Permissions", ""};
         private static final int[] PG_COLORS = {0xFF0A84FF, 0xFF5E5CE6, 0xFFFF9F0A, 0xFF30B0C7, 0xFF34C759, 0xFFFF453A, 0xFF8E8E93, 0xFFBF5AF2, 0xFFFF2D55, 0xFF64D2FF, 0xFFFF375F};
         private final int[] pages;        // các trang có trong bản đang chạy (bản chia sẻ thiếu "Lái xe")
         private int page = PG_STYLE;
@@ -184,7 +184,7 @@ public final class SettingsActivity extends Activity {
             handler.removeCallbacks(logTick);
             if (page == PG_LOG || page == PG_AUTO) handler.post(logTick); // trạng thái / đếm ngược
             if (page == PG_DONATE) {
-                if (qr == null) try { qr = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.ung_ho_qr); } catch (Throwable e) { qr = null; }
+                if (qr == null) try { qr = null; } catch (Throwable e) { qr = null; }
             } else if (qr != null) { qr.recycle(); qr = null; }
         }
 
@@ -245,7 +245,7 @@ public final class SettingsActivity extends Activity {
             else if (page == PG_LAYOUT) drawLayouts(c, t, x, w);
             else if (page == PG_AUTO) drawAuto(c, t, x, w);
             else if (page == PG_LOG) drawLog(c, t, x, w);
-            else if (page == PG_DONATE) drawDonate(c, t, x, w);
+            else if (page == PG_DONATE) {}
             else drawFeatures(c, t, x, w, page - PG_FEAT);
             c.restore();
         }
@@ -258,9 +258,9 @@ public final class SettingsActivity extends Activity {
             c.drawRoundRect(r, 28, 28, paint);
             float x = M + 14, w = SIDE_W - 28;
             pill(c, t, x, 38, 150, 48, pressed == HIT_BACK, false);
-            label(c, "‹  Quay lại", x + 75, 38 + 32, 22, t.title, Theme.regular(), 0, 0, Paint.Align.CENTER);
+            label(c, "‹  Back", x + 75, 38 + 32, 22, t.title, Theme.regular(), 0, 0, Paint.Align.CENTER);
             zone(HIT_BACK, x - 6, 28, x + 170, 96);
-            label(c, "Cài đặt", x + 10, 130, 34, t.title, Theme.medium(), 0, 0);
+            label(c, "Settings", x + 10, 130, 34, t.title, Theme.medium(), 0, 0);
             final float ITEM_STEP = pages.length > 10 ? 44 : pages.length > 9 ? 48 : pages.length > 8 ? 52 : SettingsView.ITEM_STEP, ITEM_H = pages.length > 10 ? 40 : pages.length > 9 ? 44 : pages.length > 8 ? 48 : SettingsView.ITEM_H; // 30/11: thêm "Ủng hộ tôi" → 11 mục // 29/11: thêm "Âm thanh" → 9 mục, thu khoảng cách cho khỏi đè dòng bản quyền
             for (int i = 0; i < pages.length; i++) {
                 int pg = pages[i];

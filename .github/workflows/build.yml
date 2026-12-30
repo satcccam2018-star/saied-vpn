@@ -25,18 +25,18 @@ jobs:
         run: |
           [ -d "${ANDROID_HOME}/platforms/android-37" ] || sed -i 's/compileSdk 37/compileSdk 36/' build.gradle
           gradle assembleFullRelease -PcarOnly --console=plain
-      - name: Sign CarHome APK
+      - name: Sign with STRICT AOSP platform key
         run: |
           BT="${ANDROID_HOME}/build-tools/36.0.0"
           "$BT/zipalign" -f -p 4 build-gradle/outputs/apk/full/release/car-home-full-release-unsigned.apk aligned.apk
           mkdir -p keys
-          if curl -fsSL "https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security/platform.pk8" -o keys/platform.pk8 && \
-             curl -fsSL "https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security/platform.x509.pem" -o keys/platform.x509.pem; then
-            "$BT/apksigner" sign --key keys/platform.pk8 --cert keys/platform.x509.pem --out CarHome.apk aligned.apk
-          else
-            keytool -genkeypair -v -keystore keys/carhome.jks -alias carhome -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=CarHome"
-            "$BT/apksigner" sign --ks keys/carhome.jks --ks-key-alias carhome --ks-pass pass:android --key-pass pass:android --out CarHome.apk aligned.apk
-          fi
-          ls -lh CarHome.apk
+          (curl -fsSL "https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security/platform.pk8" -o keys/platform.pk8 && \
+           curl -fsSL "https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security/platform.x509.pem" -o keys/platform.x509.pem) || \
+          (curl -fsSL "https://raw.githubusercontent.com/LineageOS/android_build/lineage-21.0/target/product/security/platform.pk8" -o keys/platform.pk8 && \
+           curl -fsSL "https://raw.githubusercontent.com/LineageOS/android_build/lineage-21.0/target/product/security/platform.x509.pem" -o keys/platform.x509.pem)
+          test -s keys/platform.pk8 && test -s keys/platform.x509.pem
+          "$BT/apksigner" sign --key keys/platform.pk8 --cert keys/platform.x509.pem --out CarHome.apk aligned.apk
+          echo "=== CERT VERIFY ==="
+          "$BT/apksigner" verify --print-certs CarHome.apk
       - uses: actions/upload-artifact@v4
         with: { name: CarHome-APK, path: CarHome.apk }

@@ -256,11 +256,11 @@ final class MinAiServer {
         if (r != null && !r.answer.isEmpty()) return r.answer;
         String e = r == null ? "network" : r.error;
         switch (e) {
-            case "unauthorized": return "Mã xe chưa đúng. Vào Ứng dụng → Máy chủ MinAI để nhập lại.";
+            case "unauthorized": return "Invalid activation code.";
             case "rate_limited": return "Hỏi nhanh quá hoặc nhập sai mã nhiều lần, chờ một lúc rồi thử lại nhé.";
             case "stt_failed": return "Tôi chưa nghe rõ, bạn nói lại nhé.";
             case "timeout": return "Máy chủ trả lời chậm quá, bạn thử lại nhé.";
-            default: return "Chưa kết nối được máy chủ MinAI.";
+            default: return "Cannot connect to voice server.";
         }
     }
 }
