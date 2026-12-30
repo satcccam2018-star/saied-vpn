@@ -1,0 +1,12 @@
+build/
+build-gradle/
+*.apk
+*.idsig
+*.keystore
+*.jks
+*.pk8
+*.pem
+signing/
+local.properties
+.gradle/
+.DS_Store

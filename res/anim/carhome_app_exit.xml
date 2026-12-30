@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App đang mở lùi ra sau khi vuốt về Car Home: thu nhỏ còn 92% và mờ đi. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/accelerate_quad">
+    <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="220" />
+    <scale android:fromXScale="1" android:toXScale="0.92" android:fromYScale="1" android:toYScale="0.92"
+        android:pivotX="50%" android:pivotY="50%" android:duration="240" />
+</set>

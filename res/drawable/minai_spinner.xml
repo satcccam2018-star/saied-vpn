@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng xoay "Đang suy nghĩ…" của MinAI (2026-11-23). Hình động vector: Android chạy trên luồng vẽ riêng (RenderThread),
+     nên luồng chính bận chờ máy chủ thì vòng vẫn quay đều theo nhịp màn hình. Cung 100°, 1 vòng / giây. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+            <group android:name="spin" android:pivotX="24" android:pivotY="24">
+                <path android:pathData="M24,2.5 A21.5,21.5 0 1,1 23.99,2.5"
+                    android:strokeColor="#FF9FE6FF" android:strokeWidth="3.5" android:strokeLineCap="round"
+                    android:trimPathStart="0" android:trimPathEnd="0.28" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="spin">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="rotation" android:valueFrom="0" android:valueTo="360"
+                android:duration="1000" android:repeatCount="infinite" android:interpolator="@android:anim/linear_interpolator" />
+        </aapt:attr>
+    </target>
+</animated-vector>

@@ -1,0 +1,49 @@
+// Car Home dựng bằng Gradle từ 2026-11-23 (để có thư viện bản đồ MapLibre). Mã nguồn vẫn ở src/, res/, AndroidManifest.xml.
+// Ký: build-gradle.sh ký lại bằng khoá platform của AOSP (trùng khoá hệ thống xe) như build.sh cũ.
+plugins { id 'com.android.application' version '9.5.2' }
+layout.buildDirectory = file('build-gradle')
+android {
+    namespace 'vn.carhome.launcher'
+    compileSdk 37
+    buildToolsVersion "36.0.0"
+    defaultConfig {
+        applicationId 'vn.carhome.launcher'
+        minSdk 26
+        targetSdk 27
+        versionCode 66
+        versionName '0.66'
+        // Xe: armeabi-v7a. Thêm x86 để thử máy ảo, trừ khi dựng bản cho xe (-PcarOnly).
+        ndk { abiFilters.addAll(project.hasProperty('carOnly') ? ['armeabi-v7a'] : ['armeabi-v7a', 'x86']) }
+    }
+    sourceSets {
+        // Bản chia sẻ: thay video Sport và tiếng MinAI bằng tệp rỗng (không dùng tới) cho nhẹ ~4 MB
+        lite { res.srcDirs = ['flavor-lite/res'] }
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+        }
+    }
+    // Hai bản (2026-11-24): "full" = bản của chủ xe (Bản đồ + MinAI); "lite" = bản chia sẻ cho người khác: KHÔNG Bản đồ,
+    // KHÔNG MinAI, không đóng gói thư viện bản đồ, không tự đóng kính (lệnh CAN riêng xe). Mã dùng BuildConfig.LITE.
+    buildFeatures { buildConfig true }
+    flavorDimensions = ['ban']
+    productFlavors {
+        full { dimension 'ban'; buildConfigField 'boolean', 'LITE', 'false' }
+        lite { dimension 'ban'; buildConfigField 'boolean', 'LITE', 'true'; versionNameSuffix '-chia-se' }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true          // R8 cắt phần thừa của MapLibre / Kotlin / OkHttp
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_11; targetCompatibility JavaVersion.VERSION_11 }
+    lint { checkReleaseBuilds false; abortOnError false }
+    packaging { jniLibs { useLegacyPackaging true } }
+}
+dependencies {
+    // 2026-11-25: bản đồ (MapLibre + OkHttp) chuyển sang app riêng vn.carhome.map (~/Music/car-map) → Car Home không còn
+    // thư viện ngoài nào.
+}

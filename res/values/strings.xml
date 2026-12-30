@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Car Home</string>
+    <string name="all_apps">Tất cả ứng dụng</string>
+    <string name="minai">MinAI</string>
+    <string name="back_gesture">Car Home: cử chỉ Back và mở Car Home</string>
+    <string name="back_gesture_desc">Vuốt từ cạnh trái sang phải để quay lại (Back). Vuốt từ mép dưới lên để mở Car Home.</string>
+    <string name="media_access">Car Home: tên bài đang phát</string>
+
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>
