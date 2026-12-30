@@ -10,17 +10,24 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: 'temurin', java-version: '17' }
-      - uses: android-actions/setup-android@v3
-      - run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "build-tools;36.0.0" "platforms;android-36" "platforms;android-37" || sdkmanager "build-tools;36.0.0" "platforms;android-36"
+      - name: Install Android SDK components
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SM" --licenses >/dev/null || true
+          "$SM" "build-tools;36.0.0" "platforms;android-36"
+          "$SM" "platforms;android-37" || true
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '9.0.0' }
-      - run: |
-          [ -d "${ANDROID_SDK_ROOT}/platforms/android-37" ] || sed -i 's/compileSdk 37/compileSdk 36/' build.gradle
+        with: { gradle-version: 'current' }
+      - name: Build CarHome Full Release APK
+        run: |
+          [ -d "${ANDROID_HOME}/platforms/android-37" ] || sed -i 's/compileSdk 37/compileSdk 36/' build.gradle
           gradle assembleFullRelease -PcarOnly --console=plain
-      - run: |
-          BT="${ANDROID_SDK_ROOT}/build-tools/36.0.0"
+      - name: Sign CarHome APK
+        run: |
+          BT="${ANDROID_HOME}/build-tools/36.0.0"
           "$BT/zipalign" -f -p 4 build-gradle/outputs/apk/full/release/car-home-full-release-unsigned.apk aligned.apk
           mkdir -p keys
           if curl -fsSL "https://raw.githubusercontent.com/aosp-mirror/platform_build/master/target/product/security/platform.pk8" -o keys/platform.pk8 && \
@@ -30,5 +37,6 @@ jobs:
             keytool -genkeypair -v -keystore keys/carhome.jks -alias carhome -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=CarHome"
             "$BT/apksigner" sign --ks keys/carhome.jks --ks-key-alias carhome --ks-pass pass:android --key-pass pass:android --out CarHome.apk aligned.apk
           fi
+          ls -lh CarHome.apk
       - uses: actions/upload-artifact@v4
         with: { name: CarHome-APK, path: CarHome.apk }
