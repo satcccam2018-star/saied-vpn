@@ -1,85 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="vn.carhome.launcher"
-    android:versionCode="1"
-    android:versionName="0.1">
+    package="vn.carhome.launcher">
 
-
-    <!-- Đọc bài đang phát. Chỉ được cấp khi app ký bằng khoá hệ thống của xe (xem build.sh). -->
-    <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
-    <!-- MinAI nghe câu lệnh (chỉ khi chạm quả cầu / bấm nút giọng nói). Trên xe phải cấp bằng pm grant. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Nhật ký xe (Cài đặt → Nhật ký): đọc log mọi app + dumpsys; khoá platform nên được cấp -->
-    <uses-permission android:name="android.permission.READ_LOGS" />
-    <uses-permission android:name="android.permission.DUMP" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- xem trạng thái trình phát âm thanh của SmartTube (biết lúc hết bài cho hàng chờ); quyền hệ thống, có nhờ khoá platform -->
-    <uses-permission android:name="android.permission.MODIFY_AUDIO_ROUTING" />
-    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
-    <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES" />
-    <!-- Tắt / bật lại trợ lý giọng nói tiếng Trung của hãng (nhường micro cho MinAI) — có nhờ ký khoá hệ thống -->
-    <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
-    <!-- Đa nhiệm nhẹ (RecentsPanel): đọc app gần đây của mọi app, đưa lên trước, bỏ khỏi danh sách — khoá platform -->
-    <uses-permission android:name="android.permission.REAL_GET_TASKS" />
-    <!-- AirGuard: duyệt màn hình sắp mở để chặn bảng điều hoà của hãng khi đang xem riutube (khoá platform mới có) -->
-    <uses-permission android:name="android.permission.SET_ACTIVITY_WATCHER" />
-    <uses-permission android:name="android.permission.REORDER_TASKS" />
-    <uses-permission android:name="android.permission.REMOVE_TASKS" />
-    <!-- chia đôi màn hình DiPlay | YouTube (2026-11-27): mở DiPlay vào nửa trái, thoát chia đôi -->
-    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_STACKS" />
-    <!-- Đọc trạng thái cuộc gọi Bluetooth (CallWatchdog gỡ cuộc gọi treo trên app gọi điện của hãng). -->
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <!-- Gửi phím mũi tên vào SmartTube (RemoteMode: điều khiển bằng phím vô lăng). Có vì ký khoá hệ thống. -->
-    <uses-permission android:name="android.permission.INJECT_EVENTS" />
-    <!-- Vị trí xe trên bản đồ (MapPanel). -->
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Bộ thu GPS USB (UsbGps): đọc bằng API USB host; tự cấp quyền USB nhờ khoá hệ thống (không hỏi chủ xe). -->
-    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
-    <uses-permission android:name="android.permission.MANAGE_USB" />
-    <uses-permission android:name="android.permission.READ_FRAME_BUFFER" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <!-- Gắn vào app CarPlay riêng (vn.carhome.carplay, cùng khoá ký): hiện CarPlay trong khung bên phải -->
-    <!-- Khai báo luôn quyền nối CarPlay (cùng khoá ký với app CarPlay): cài CarPlay trước hay sau Car Home đều nối được -->
-    <permission android:name="vn.carhome.carplay.permission.LINK" android:protectionLevel="signature" />
-    <uses-permission android:name="vn.carhome.carplay.permission.LINK" />
-    <!-- Nối app Bản đồ (module rời vn.carhome.map, cùng khoá ký) -->
-    <permission android:name="vn.carhome.map.permission.LINK" android:protectionLevel="signature" />
-    <uses-permission android:name="vn.carhome.map.permission.LINK" />
-    <permission android:name="vn.carhome.youtube.permission.LINK" android:protectionLevel="signature" />
-    <uses-permission android:name="vn.carhome.youtube.permission.LINK" />
-    <!-- Gửi lệnh phát sang app Zing MP3 riêng (vn.carhome.zing, cùng khoá ký; 2026-11-26) -->
-    <permission android:name="vn.carhome.zing.permission.LINK" android:protectionLevel="signature" />
-    <uses-permission android:name="vn.carhome.zing.permission.LINK" />
-    <!-- Module rời (CarPlay, sau này Bản đồ): tự tải và cài từ máy chủ. Chỉ được cấp vì Car Home ký khoá hệ thống -->
-    <uses-permission android:name="android.permission.INSTALL_PACKAGES" />
-    <!-- 30/11: cấp / thu quyền thay hộp xin quyền gốc (không hiện trên xe) — mức signature, Car Home ký platform -->
-    <uses-permission android:name="android.permission.GRANT_RUNTIME_PERMISSIONS" />
-    <uses-permission android:name="android.permission.REVOKE_RUNTIME_PERMISSIONS" />
-    <!-- 27/11: tự bật lại Trợ năng của Car Home khi bị buộc dừng (A11y.java); khoá platform → được cấp -->
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
-    <!-- 28/11: cầu GPS (GpsBridge.java) — cấp vị trí GPS USB cho app khác qua nguồn "vị trí thử" của Android; chỉ dùng khi
-         chủ xe bật công tắc "Cầu GPS cho app khác". UPDATE_APP_OPS_STATS: tự cho mình quyền MOCK_LOCATION (khoá platform). -->
-    <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />
-    <uses-permission android:name="android.permission.UPDATE_APP_OPS_STATS" />
+    <uses-permission android:name="android.permission.READ_LOGS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.car.permission.CAR_SPEED" />
+    <uses-permission android:name="android.car.permission.CAR_INFO" />
+    <uses-permission android:name="android.car.permission.CAR_HVAC" />
+    <uses-permission android:name="android.car.permission.CONTROL_CAR_CLIMATE" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <application
         android:label="@string/app_name"
-        android:theme="@style/AppTheme"
-        android:allowBackup="false"
+        android:icon="@drawable/u5plus"
         android:hardwareAccelerated="true"
-        android:usesCleartextTraffic="true">
+        android:largeHeap="true"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
 
         <activity
             android:name=".MainActivity"
+            android:exported="true"
             android:launchMode="singleTask"
-            android:stateNotNeeded="true"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|mcc|mnc|locale">
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|locale|layoutDirection"
+            android:stateNotNeeded="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -89,50 +49,55 @@
         </activity>
 
         <activity
-            android:name=".AppListActivity"
-            android:label="@string/all_apps"
+            android:name=".VoiceOverlayActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
             android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".DvrActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
+            android:name=".WebPanelActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity
+            android:name=".AppsActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape" />
 
         <activity
             android:name=".SettingsActivity"
-            android:label="Cài đặt Car Home"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="sensorLandscape" />
 
-        <activity
-            android:name=".ActivationActivity"
-            android:label="Kích hoạt Car Home"
-            android:excludeFromRecents="true"
-            android:windowSoftInputMode="stateHidden|adjustNothing"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".StatsActivity"
-            android:label="Thông số xe"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
-        <activity
-            android:name=".SoundActivity"
-            android:label="Âm thanh"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
-        <activity
-            android:name=".PermsActivity"
-            android:label="Quyền ứng dụng"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
-
-        <activity
-            android:name=".MinAiActivity"
-            android:label="@string/minai"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
-
-        <!-- Vuốt từ cạnh trái màn hình = Back, hoạt động trên mọi ứng dụng. -->
         <service
             android:name=".BackGestureService"
-            android:label="@string/back_gesture"
+            android:exported="true"
+            android:label="@string/steering_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -142,22 +107,28 @@
                 android:resource="@xml/back_gesture" />
         </service>
 
-        <!-- Chỉ dùng để được phép đọc tên bài đang phát; không đọc nội dung thông báo. -->
         <service
             android:name=".MediaListener"
-            android:label="@string/media_access"
+            android:exported="true"
+            android:label="@string/media_service_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-        <!-- Nhắc việc của MinAI: AlarmManager gọi tới khi tới giờ (chỉ nội bộ Car Home). -->
-        <receiver android:name=".Reminders$Receiver" android:exported="false" />
-            <activity android:name=".WebPanelActivity"
-            android:label="نشان / تلوبیون"
-            android:excludeFromRecents="true"
-            android:screenOrientation="landscape" />
-        <activity
-            android:name=".DvrActivity" android:screenOrientation="landscape" android:exported="false" />
+
+        <receiver
+            android:name=".VoiceBroadcastReceiver"
+            android:exported="true">
+            <intent-filter android:priority="2147483647">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <action android:name="com.adayo.action.VR_START" />
+                <action android:name="com.adayo.iflytek.START" />
+                <action android:name="com.adayo.carmanager.KEY_EVENT" />
+                <action android:name="com.hk.action.KEY_EVENT" />
+                <action android:name="com.autochips.action.VR" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

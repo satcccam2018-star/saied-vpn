@@ -14,7 +14,6 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerThread;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.Surface;
 import android.view.TextureView;
@@ -35,15 +34,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * دوربین ثبت وقایع (DVR) و کنترل زنده دوربین ۳۶۰ درجه خودروی BAIC U5 Plus (Adayo / C40D).
- * - نمایش زنده Camera2 (پیش‌فرض Camera ID 5 با 31 FPS و امکان تعویض بین دوربین‌های 5، 0، 10 و USB)
- * - ضبط حلقه‌ای پیوسته MP4 روی فلش USB یا حافظه داخلی (قطعات ۳ دقیقه‌ای + پاک‌سازی خودکار قدیمی‌ترین فایل)
- * - تغییر زنده ۶ زاویه دوربین ۳۶۰ (mode 503, func 417: جلو=0، عقب=1، چپ جلو=2، راست جلو=3، چپ عقب=4، راست عقب=5)
+ * دوربین ثبت وقایع (DVR) و کنترل ۸ نمای دوربین ۳۶۰ درجه BAIC U5 Plus.
+ * - انتخاب مستقیم بین تمام دوربین‌های فیزیکی Camera2 (5، 0، 10 و USB) + ۶ زاویه CAN (mode 503, func 417)
+ * - ضبط حلقه‌ای خودکار MP4 روی فلش USB (قطعات ۳ دقیقه‌ای + پاک‌سازی خودکار قدیمی‌ترین فایل زیر ۵۰۰ مگابایت)
  */
 public final class DvrActivity extends Activity {
-    private static final String TAG = "CarHomeDVR";
-    private static final long CLIP_MS = 3 * 60 * 1000L; // قطعات ۳ دقیقه‌ای
-    private static final long MIN_FREE_BYTES = 500L * 1024 * 1024; // حداقل ۵۰۰ مگابایت فضای آزاد
+    private static final long CLIP_MS = 3 * 60 * 1000L;
+    private static final long MIN_FREE_BYTES = 500L * 1024 * 1024;
 
     private final List<String> cameraIds = new ArrayList<>();
     private final List<File> storageRoots = new ArrayList<>();
@@ -52,7 +49,7 @@ public final class DvrActivity extends Activity {
     private boolean recording = false;
 
     private TextureView preview;
-    private TextView statusView;
+    private TextView statusTv;
     private Button recBtn;
 
     private HandlerThread camThread;
@@ -60,22 +57,22 @@ public final class DvrActivity extends Activity {
     private CameraDevice camera;
     private CameraCaptureSession session;
     private MediaRecorder recorder;
-    private final Runnable rotateClip = this::rotateRecording;
+    private final Runnable rotateTask = this::rotateClip;
 
-    @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
-        MainActivity.fullScreen(this);
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        MainActivity.applyFullScreen(this);
         scanCameras();
         scanStorages();
 
-        camThread = new HandlerThread("CarHomeDvrCam");
+        camThread = new HandlerThread("U5DvrCam");
         camThread.start();
         camHandler = new Handler(camThread.getLooper());
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#070B12"));
+        root.setBackgroundColor(0xFF070B12);
 
-        // پیش‌نمایش زنده تمام‌صفحه Camera2
         preview = new TextureView(this);
         preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int h) { openCamera(); }
@@ -86,72 +83,82 @@ public final class DvrActivity extends Activity {
         root.addView(preview, new FrameLayout.LayoutParams(-1, -1));
 
         // نوار وضعیت بالا
-        statusView = new TextView(this);
-        statusView.setTextColor(Color.WHITE);
-        statusView.setTextSize(15);
-        statusView.setPadding(24, 12, 24, 12);
-        statusView.setBackgroundColor(0xAA0B1120);
+        statusTv = new TextView(this);
+        statusTv.setTypeface(Lang.fontBold(this));
+        statusTv.setTextColor(Color.WHITE);
+        statusTv.setTextSize(15);
+        statusTv.setPadding(24, 12, 24, 12);
+        statusTv.setBackgroundColor(0xBB0B1120);
         FrameLayout.LayoutParams topLp = new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT);
         topLp.gravity = Gravity.TOP;
-        root.addView(statusView, topLp);
+        root.addView(statusTv, topLp);
 
-        // پنل کنترل پایین: زاویه‌های ۳۶۰ + دکمه‌های ضبط روی فلش
+        // پنل کنترل پایین
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(18, 12, 18, 16);
+        panel.setPadding(16, 12, 16, 14);
         panel.setBackgroundColor(0xCC0B1120);
 
-        // ردیف ۱: ۸ دوربین و نمای قابل انتخاب داخل پنجره دوربین ضبط
-        LinearLayout angles = new LinearLayout(this);
-        angles.setOrientation(LinearLayout.HORIZONTAL);
-        angles.setGravity(Gravity.CENTER);
-        String[] camNames = {"۱. جلو", "۲. عقب", "۳. چپ جلو", "۴. راست جلو", "۵. چپ عقب", "۶. راست عقب", "۷. ۳۶۰ چهارگانه", "۸. دوربین ثبت"};
-        int[] camModes = {0, 1, 2, 3, 4, 5, -5, -10};
-        for (int i = 0; i < camNames.length; i++) {
-            final int mode = camModes[i];
-            final String nm = camNames[i];
-            angles.addView(makeBtn(nm, i < 6 ? "#1E293B" : "#1D4ED8", () -> {
-                if (mode >= 0) {
-                    switchCameraById(AdayoCanbus.CAM_AVM_LIVE);
-                    AdayoCanbus.setAvmAngle(mode);
-                } else if (mode == -5) {
-                    switchCameraById(AdayoCanbus.CAM_AVM_LIVE);
-                    AdayoCanbus.setAvmOpen(this, true);
+        // ردیف ۱: ۸ دوربین / زاویه قابل انتخاب
+        LinearLayout row1 = new LinearLayout(this);
+        row1.setOrientation(LinearLayout.HORIZONTAL);
+        row1.setGravity(Gravity.CENTER);
+        String[] labels = {
+                Lang.t(this, "۱. جلو", "1. Front"),
+                Lang.t(this, "۲. عقب", "2. Rear"),
+                Lang.t(this, "۳. چپ جلو", "3. FL"),
+                Lang.t(this, "۴. راست جلو", "4. FR"),
+                Lang.t(this, "۵. چپ عقب", "5. RL"),
+                Lang.t(this, "۶. راست عقب", "6. RR"),
+                Lang.t(this, "۷. دوربین ۰", "7. Cam 0"),
+                Lang.t(this, "۸. دوربین ۱۰", "8. Cam 10")
+        };
+        int[] modes = {0, 1, 2, 3, 4, 5, -1, -2};
+        for (int i = 0; i < labels.length; i++) {
+            final int m = modes[i];
+            final String lbl = labels[i];
+            row1.addView(makeBtn(lbl, i < 6 ? 0xFF1E293B : 0xFF1D4ED8, () -> {
+                if (m >= 0) {
+                    selectCameraId("5");
+                    VehicleBridge.setAvmAngle(m);
+                } else if (m == -1) {
+                    selectCameraId("0");
                 } else {
-                    String nextId = "0".equals(currentCamId()) ? "10" : "0";
-                    switchCameraById(nextId);
+                    selectCameraId("10");
                 }
-                Toast.makeText(this, "دوربین فعال: " + nm, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, lbl, Toast.LENGTH_SHORT).show();
+                updateStatus();
             }));
         }
-        panel.addView(angles);
+        panel.addView(row1);
 
-        // ردیف ۲: ضبط روی فلش، تغییر دوربین، انتخاب حافظه، باز کردن ۳۶۰ فابریک، بازگشت
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER);
-        actions.setPadding(0, 10, 0, 0);
+        // ردیف ۲: کنترل ضبط روی فلش + تعویض لنز فیزیکی + بستن
+        LinearLayout row2 = new LinearLayout(this);
+        row2.setOrientation(LinearLayout.HORIZONTAL);
+        row2.setGravity(Gravity.CENTER);
+        row2.setPadding(0, 10, 0, 0);
 
-        recBtn = makeBtn("● شروع ضبط روی فلش", "#DC2626", this::toggleRecord);
-        actions.addView(recBtn);
-        actions.addView(makeBtn("تغییر دوربین (5/0/10)", "#1D4ED8", () -> {
+        recBtn = makeBtn(Lang.t(this, "● شروع ضبط روی فلش", "● Start USB Record"), 0xFFDC2626, this::toggleRecording);
+        row2.addView(recBtn);
+
+        row2.addView(makeBtn(Lang.t(this, "تعویض لنز بعدی", "Next Lens"), 0xFF0284C7, () -> {
             if (cameraIds.isEmpty()) return;
-            stopRecording();
-            closeCamera();
             camIdx = (camIdx + 1) % cameraIds.size();
-            updateStatus();
-            openCamera();
+            reopenCamera();
         }));
-        actions.addView(makeBtn("تغییر فلش / حافظه", "#0F766E", () -> {
+
+        row2.addView(makeBtn(Lang.t(this, "تغییر مسیر فلش", "Switch Storage"), 0xFF475569, () -> {
             if (storageRoots.isEmpty()) return;
-            stopRecording();
             storageIdx = (storageIdx + 1) % storageRoots.size();
             updateStatus();
         }));
-        actions.addView(makeBtn("۳۶۰ فابریک", "#334155", () -> AdayoCanbus.setAvmOpen(this, true)));
-        actions.addView(makeBtn("بازگشت ✕", "#475569", this::finish));
-        panel.addView(actions);
 
+        row2.addView(makeBtn(Lang.t(this, "بستن دوربین ۳۶۰", "Close 360"), 0xFF334155, () -> {
+            VehicleBridge.setAvmOpen(this, false);
+            finish();
+        }));
+
+        panel.addView(row2);
         FrameLayout.LayoutParams botLp = new FrameLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT);
         botLp.gravity = Gravity.BOTTOM;
         root.addView(panel, botLp);
@@ -160,39 +167,23 @@ public final class DvrActivity extends Activity {
         updateStatus();
     }
 
-    private Button makeBtn(String text, String hexBg, Runnable onClick) {
+    private Button makeBtn(String text, int color, Runnable click) {
         Button b = new Button(this);
         b.setText(text);
         b.setAllCaps(false);
+        b.setTypeface(Lang.fontBold(this));
         b.setTextColor(Color.WHITE);
-        b.setTextSize(14);
+        b.setTextSize(13);
+        b.setPadding(16, 10, 16, 10);
         GradientDrawable gd = new GradientDrawable();
-        gd.setColor(Color.parseColor(hexBg));
-        gd.setCornerRadius(16);
+        gd.setColor(color);
+        gd.setCornerRadius(16f);
         b.setBackground(gd);
-        b.setPadding(20, 10, 20, 10);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(6, 0, 6, 0);
         b.setLayoutParams(lp);
-        b.setOnClickListener(v -> onClick.run());
+        b.setOnClickListener(v -> click.run());
         return b;
-    }
-
-    private String currentCamId() {
-        return cameraIds.isEmpty() ? AdayoCanbus.CAM_AVM_LIVE : cameraIds.get(camIdx);
-    }
-
-    private void switchCameraById(String targetId) {
-        int idx = cameraIds.indexOf(targetId);
-        if (idx < 0 || idx == camIdx) return;
-        boolean wasRec = recording;
-        stopRecording();
-        closeCamera();
-        camIdx = idx;
-        updateStatus();
-        openCamera();
-        if (wasRec) camHandler.postDelayed(() -> runOnUiThread(() -> { if (!recording) startRecording(); }), 600);
     }
 
     private void scanCameras() {
@@ -201,43 +192,50 @@ public final class DvrActivity extends Activity {
             CameraManager cm = (CameraManager) getSystemService(CAMERA_SERVICE);
             if (cm != null) {
                 String[] ids = cm.getCameraIdList();
-                // اولویت با Camera ID 5 (جریان زنده ۳۶۰ با 31 FPS روی بایک U5 Plus)
-                for (String id : ids) if (AdayoCanbus.CAM_AVM_LIVE.equals(id)) cameraIds.add(id);
+                // اولویت دوربین ۵ (AVM زنده) سپس ۰ و ۱۰ و بقیه
+                for (String pref : new String[]{"5", "0", "10"}) {
+                    for (String id : ids) if (pref.equals(id) && !cameraIds.contains(id)) cameraIds.add(id);
+                }
                 for (String id : ids) if (!cameraIds.contains(id)) cameraIds.add(id);
             }
-        } catch (Exception e) {
-            Log.w(TAG, "scanCameras: " + e);
-        }
-        if (cameraIds.isEmpty()) cameraIds.addAll(Arrays.asList(AdayoCanbus.CAM_IDS));
+        } catch (Throwable ignored) {}
     }
 
     private void scanStorages() {
         storageRoots.clear();
-        // جستجوی خودکار فلش USB متصل‌شده زیر /storage
-        File stDir = new File("/storage");
-        File[] list = stDir.listFiles();
+        File storageDir = new File("/storage");
+        File[] list = storageDir.listFiles();
         if (list != null) {
             for (File f : list) {
                 String n = f.getName();
-                if ("self".equals(n) || "emulated".equals(n)) continue;
-                if (f.isDirectory() && f.canWrite()) storageRoots.add(new File(f, "CarHome_DVR"));
+                if ("emulated".equals(n) || "self".equals(n)) continue;
+                if (f.isDirectory() && f.canWrite()) {
+                    storageRoots.add(new File(f, "U5Plus_DVR"));
+                }
             }
         }
-        File[] ext = getExternalFilesDirs(Environment.DIRECTORY_MOVIES);
-        if (ext != null) {
-            for (File f : ext) if (f != null) storageRoots.add(new File(f, "CarHome_DVR"));
-        }
-        if (storageRoots.isEmpty()) storageRoots.add(new File(getFilesDir(), "CarHome_DVR"));
+        File fallback = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "U5Plus_DVR");
+        storageRoots.add(fallback);
     }
 
-    private void updateStatus() {
-        String cam = cameraIds.isEmpty() ? "-" : cameraIds.get(camIdx);
-        File dir = storageRoots.get(storageIdx);
-        File parent = dir.exists() ? dir : dir.getParentFile();
-        long freeMb = parent != null ? parent.getUsableSpace() / (1024 * 1024) : 0;
-        String state = recording ? "● در حال ضبط حلقه‌ای (۳ دقیقه‌ای)" : "آماده ضبط";
-        statusView.setText("دوربین ضبط (خودکار روی فلش) · CAM " + cam + "  |  " + state + "  |  مسیر: " + dir.getAbsolutePath() + " (" + freeMb + " MB خالی)");
-        if (recBtn != null) recBtn.setText(recording ? "■ توقف ضبط" : "● شروع ضبط روی فلش");
+    private void selectCameraId(String target) {
+        for (int i = 0; i < cameraIds.size(); i++) {
+            if (target.equals(cameraIds.get(i))) {
+                if (camIdx != i) {
+                    camIdx = i;
+                    reopenCamera();
+                }
+                return;
+            }
+        }
+    }
+
+    private void reopenCamera() {
+        boolean wasRec = recording;
+        closeCamera();
+        openCamera();
+        if (wasRec) camHandler.postDelayed(this::startRecording, 700);
+        updateStatus();
     }
 
     @SuppressLint("MissingPermission")
@@ -248,147 +246,153 @@ public final class DvrActivity extends Activity {
             if (cm == null) return;
             String id = cameraIds.get(camIdx);
             cm.openCamera(id, new CameraDevice.StateCallback() {
-                @Override public void onOpened(CameraDevice cd) {
-                    camera = cd;
-                    startPreview(null);
-                    runOnUiThread(() -> { if (!recording) startRecording(); });
+                @Override public void onOpened(CameraDevice cam) {
+                    camera = cam;
+                    startPreviewOnly();
                 }
-                @Override public void onDisconnected(CameraDevice cd) { cd.close(); camera = null; }
-                @Override public void onError(CameraDevice cd, int err) {
-                    cd.close();
-                    camera = null;
-                    runOnUiThread(() -> Toast.makeText(DvrActivity.this, "دوربین " + id + " در دسترس نیست (کد " + err + ")", Toast.LENGTH_SHORT).show());
-                }
+                @Override public void onDisconnected(CameraDevice cam) { closeCamera(); }
+                @Override public void onError(CameraDevice cam, int err) { closeCamera(); }
             }, camHandler);
-        } catch (Exception e) {
-            Log.w(TAG, "openCamera: " + e);
+        } catch (Throwable t) {
+            runOnUiThread(() -> Toast.makeText(this, "خطای دوربین: " + t.getMessage(), Toast.LENGTH_SHORT).show());
         }
     }
 
-    private void startPreview(Surface recordSurface) {
+    private void startPreviewOnly() {
         if (camera == null || !preview.isAvailable()) return;
         try {
             SurfaceTexture st = preview.getSurfaceTexture();
             st.setDefaultBufferSize(1280, 720);
-            Surface prevSurface = new Surface(st);
-            List<Surface> targets = new ArrayList<>();
-            targets.add(prevSurface);
-            if (recordSurface != null) targets.add(recordSurface);
-
-            CaptureRequest.Builder req = camera.createCaptureRequest(
-                    recordSurface != null ? CameraDevice.TEMPLATE_RECORD : CameraDevice.TEMPLATE_PREVIEW);
-            req.addTarget(prevSurface);
-            if (recordSurface != null) req.addTarget(recordSurface);
-
-            camera.createCaptureSession(targets, new CameraCaptureSession.StateCallback() {
-                @Override public void onConfigured(CameraCaptureSession s) {
-                    session = s;
-                    try {
-                        session.setRepeatingRequest(req.build(), null, camHandler);
-                        if (recordSurface != null && recorder != null) {
-                            recorder.start();
-                            recording = true;
-                            camHandler.removeCallbacks(rotateClip);
-                            camHandler.postDelayed(rotateClip, CLIP_MS);
-                            runOnUiThread(DvrActivity.this::updateStatus);
-                        }
-                    } catch (Exception e) {
-                        Log.w(TAG, "repeatingRequest: " + e);
-                    }
+            Surface s = new Surface(st);
+            CaptureRequest.Builder req = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            req.addTarget(s);
+            camera.createCaptureSession(Arrays.asList(s), new CameraCaptureSession.StateCallback() {
+                @Override public void onConfigured(CameraCaptureSession ses) {
+                    session = ses;
+                    try { session.setRepeatingRequest(req.build(), null, camHandler); } catch (Throwable ignored) {}
                 }
-                @Override public void onConfigureFailed(CameraCaptureSession s) {
-                    runOnUiThread(() -> Toast.makeText(DvrActivity.this, "خطا در راه‌اندازی تصویر دوربین", Toast.LENGTH_SHORT).show());
-                }
+                @Override public void onConfigureFailed(CameraCaptureSession ses) {}
             }, camHandler);
-        } catch (Exception e) {
-            Log.w(TAG, "startPreview: " + e);
-        }
+        } catch (Throwable ignored) {}
     }
 
-    private void toggleRecord() {
-        if (recording) {
-            stopRecording();
-            startPreview(null);
-        } else {
-            startRecording();
-        }
+    private void toggleRecording() {
+        if (recording) stopRecording();
+        else startRecording();
     }
 
     private void startRecording() {
-        if (camera == null) {
-            Toast.makeText(this, "اول تصویر دوربین باید باز باشد", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        if (camera == null || !preview.isAvailable() || storageRoots.isEmpty()) return;
         try {
             File dir = storageRoots.get(storageIdx);
             if (!dir.exists()) dir.mkdirs();
-            cleanupLoop(dir);
-            String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-            File out = new File(dir, "DVR_" + stamp + ".mp4");
+            pruneOldClips(dir);
+            String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+            File out = new File(dir, "U5_DVR_" + ts + ".mp4");
 
             recorder = new MediaRecorder();
             recorder.setVideoSource(MediaRecorder.VideoSource.SURFACE);
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             recorder.setOutputFile(out.getAbsolutePath());
-            recorder.setVideoEncodingBitRate(4_000_000);
+            recorder.setVideoEncodingBitRate(4_500_000);
             recorder.setVideoFrameRate(25);
             recorder.setVideoSize(1280, 720);
             recorder.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
             recorder.prepare();
-            startPreview(recorder.getSurface());
-        } catch (Exception e) {
-            Log.w(TAG, "startRecording: " + e);
-            stopRecording();
-            Toast.makeText(this, "خطا در شروع ضبط روی حافظه: " + e.getMessage(), Toast.LENGTH_LONG).show();
+
+            SurfaceTexture st = preview.getSurfaceTexture();
+            st.setDefaultBufferSize(1280, 720);
+            Surface prevSurf = new Surface(st);
+            Surface recSurf = recorder.getSurface();
+
+            CaptureRequest.Builder req = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
+            req.addTarget(prevSurf);
+            req.addTarget(recSurf);
+
+            camera.createCaptureSession(Arrays.asList(prevSurf, recSurf), new CameraCaptureSession.StateCallback() {
+                @Override public void onConfigured(CameraCaptureSession ses) {
+                    session = ses;
+                    try {
+                        session.setRepeatingRequest(req.build(), null, camHandler);
+                        recorder.start();
+                        recording = true;
+                        camHandler.removeCallbacks(rotateTask);
+                        camHandler.postDelayed(rotateTask, CLIP_MS);
+                        runOnUiThread(() -> {
+                            recBtn.setText(Lang.t(DvrActivity.this, "■ توقف ضبط", "■ Stop Recording"));
+                            updateStatus();
+                        });
+                    } catch (Throwable ignored) {}
+                }
+                @Override public void onConfigureFailed(CameraCaptureSession ses) {}
+            }, camHandler);
+        } catch (Throwable t) {
+            runOnUiThread(() -> Toast.makeText(this, "خطای ضبط: " + t.getMessage(), Toast.LENGTH_SHORT).show());
         }
     }
 
-    private void rotateRecording() {
+    private void rotateClip() {
         if (!recording) return;
         stopRecording();
         startRecording();
     }
 
     private void stopRecording() {
-        camHandler.removeCallbacks(rotateClip);
         recording = false;
+        camHandler.removeCallbacks(rotateTask);
         if (recorder != null) {
-            try { recorder.stop(); } catch (Exception ignored) { }
-            try { recorder.reset(); recorder.release(); } catch (Exception ignored) { }
+            try { recorder.stop(); } catch (Throwable ignored) {}
+            try { recorder.release(); } catch (Throwable ignored) {}
             recorder = null;
         }
-        runOnUiThread(this::updateStatus);
+        startPreviewOnly();
+        runOnUiThread(() -> {
+            recBtn.setText(Lang.t(this, "● شروع ضبط روی فلش", "● Start USB Record"));
+            updateStatus();
+        });
     }
 
-    /** پاک‌سازی خودکار قدیمی‌ترین فایل ضبط‌شده وقتی فضای خالی فلش زیر ۵۰۰ مگابایت برود */
-    private void cleanupLoop(File dir) {
-        File[] files = dir.listFiles((d, name) -> name.endsWith(".mp4"));
-        if (files == null || files.length == 0) return;
-        Arrays.sort(files, Comparator.comparingLong(File::lastModified));
-        for (File f : files) {
-            if (dir.getUsableSpace() >= MIN_FREE_BYTES) break;
-            f.delete();
-        }
+    private void pruneOldClips(File dir) {
+        try {
+            File[] files = dir.listFiles((d, n) -> n.endsWith(".mp4"));
+            if (files == null || files.length < 3) return;
+            Arrays.sort(files, Comparator.comparingLong(File::lastModified));
+            int idx = 0;
+            while (dir.getUsableSpace() < MIN_FREE_BYTES && idx < files.length - 1) {
+                files[idx++].delete();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void updateStatus() {
+        String camId = cameraIds.isEmpty() ? "-" : cameraIds.get(camIdx);
+        String path = storageRoots.isEmpty() ? "-" : storageRoots.get(storageIdx).getAbsolutePath();
+        String recState = recording ? Lang.t(this, "● در حال ضبط حلقه‌ای", "● REC") : Lang.t(this, "آماده ضبط", "Standby");
+        statusTv.setText(Lang.t(this,
+                "دوربین ضبط U5 Plus  |  لنز: " + camId + " (کل لنزها: " + cameraIds + ")  |  " + recState + "  |  ذخیره: " + path,
+                "U5 Plus DVR | Cam: " + camId + " | " + recState + " | Save: " + path));
     }
 
     private void closeCamera() {
-        stopRecording();
-        if (session != null) { try { session.close(); } catch (Exception ignored) { } session = null; }
-        if (camera != null) { try { camera.close(); } catch (Exception ignored) { } camera = null; }
+        recording = false;
+        if (camHandler != null) camHandler.removeCallbacks(rotateTask);
+        if (recorder != null) {
+            try { recorder.stop(); } catch (Throwable ignored) {}
+            try { recorder.release(); } catch (Throwable ignored) {}
+            recorder = null;
+        }
+        if (session != null) {
+            try { session.close(); } catch (Throwable ignored) {}
+            session = null;
+        }
+        if (camera != null) {
+            try { camera.close(); } catch (Throwable ignored) {}
+            camera = null;
+        }
     }
 
-    @Override protected void onPause() {
-        closeCamera();
-        super.onPause();
-    }
-
-    @Override protected void onResume() {
-        super.onResume();
-        MainActivity.fullScreen(this);
-        if (preview.isAvailable() && camera == null) openCamera();
-    }
-
-    @Override protected void onDestroy() {
+    @Override
+    protected void onDestroy() {
         closeCamera();
         if (camThread != null) camThread.quitSafely();
         super.onDestroy();
