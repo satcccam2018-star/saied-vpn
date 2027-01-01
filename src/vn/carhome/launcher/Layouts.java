@@ -27,10 +27,10 @@ final class Layouts {
             APPS_BTN = 13;        // nút "Ứng dụng" góc trên trái
 
     static final int COUNT = 11;
-    static final String[] NAMES = {"Đang dùng", "Cột ô thu gọn", "Xe ở cột phải", "Nhạc + ô bên phải", "Thanh bên trái",
-            "Chia đôi màn", "Thanh thông tin trên", "Dock dưới", "Lưới bento", "Dock có chữ", "Nền sáng ban ngày"};
-    static final String[] NOTES = {"Bố cục hiện tại", "App rộng nhất", "Luôn thấy xe", "Cột phải không đổi", "Như CarPlay",
-            "Nửa app, nửa xe", "Giờ + số luôn hiện", "Dock cùng một chỗ", "Khối vuông vức", "Chữ dễ đọc", "Hợp kiểu Ban ngày"};
+    static final String[] NAMES = {"چیدمان فعلی", "ستون آیکون فشرده", "خودرو در ستون راست", "موسیقی و کاشی‌ها راست", "نوار کناری چپ",
+            "دو نیمه متقارن", "نوار اطلاعات بالا", "داک پایین", "شبکه بنتو", "داک متنی پایین", "روز روشن"};
+    static final String[] NOTES = {"چیدمان استاندارد فعلی", "بیشترین فضای برنامه", "نمایش همیشگی خودرو", "ستون راست ثابت", "شبیه کارپلی",
+            "نیمی برنامه، نیمی خودرو", "ساعت و دنده همیشه فعال", "داک ثابت در پایین", "کارت‌های منظم مربعی", "خوانایی بالا", "مناسب تم روز روشن"};
 
     private static final float[] BTN = {APPS_BTN};
     private static final float[] TOP_STRIP = {STRIP, 560, 24, 540, 56};

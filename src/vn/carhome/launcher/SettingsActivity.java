@@ -17,8 +17,8 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * Cài đặt Car Home (2026-11-23, chủ xe yêu cầu): mở từ ô "Settings" ở màn hình chính (cài đặt của xe vẫn vào từ bảng
- * kéo xuống của hãng). Hiện chọn "Giao diện màn hình chính": 6 kiểu, mỗi kiểu một ảnh thu nhỏ vẽ thật bằng chính
+ * Cài đặt Car Home (2026-11-23, chủ xe yêu cầu): mở từ ô "تنظیمات Car Home" ở màn hình chính (cài đặt của xe vẫn vào từ bảng
+ * kéo xuống của hãng). Hiện chọn "پوسته صفحه اصلی": 6 kiểu, mỗi kiểu một ảnh thu nhỏ vẽ thật bằng chính
  * HomeView (không dùng ảnh có sẵn). Chạm một kiểu: lưu lại, đánh dấu, rồi quay về màn hình chính với kiểu mới.
  *
  * Ảnh thu nhỏ 480x180 (1/4 màn hình), 6 ảnh ~2 MB, chỉ tồn tại khi màn hình này mở; vẽ lần lượt mỗi khung một ảnh để
@@ -54,8 +54,8 @@ public final class SettingsActivity extends Activity {
             hv.setStyle(s, Theme.forStyle(s, light));
             hv.setLayoutId(l);
             hv.setDrive(CarInfo.GEAR_D, 24, 3, 1);
-            hv.setCarInfo("22:16", "Thứ Hai, 23 tháng 11", 27, "Điều hoà 24° · gió 3");
-            hv.setMedia(true, "Anh Nhớ Em", "Tuấn Hưng", "NHẠC", 102_000, 271_000, true);
+            hv.setCarInfo("22:16", "جمعه ۱۱ دی", 27, "کولر ۲۲° · باد ۳");
+            hv.setMedia(true, "Anh Nhớ Em", "Tuấn Hưng", "موسیقی", 102_000, 271_000, true);
             hv.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY));
             hv.layout(0, 0, 1920, 720);
@@ -93,7 +93,7 @@ public final class SettingsActivity extends Activity {
         private static final int ON_GREEN = 0xFF34C759; // công tắc bật: xanh lá như iOS
         // Trang: 0 kiểu, 1 bố cục, 2 tự đổi, 3..5 = nhóm công tắc Features.PAGES, 6 nhật ký
         private static final int PG_STYLE = 0, PG_LAYOUT = 1, PG_AUTO = 2, PG_FEAT = 3, PG_LOG = 6, PG_STATS = 7, PG_SOUND = 8, PG_PERM = 9, PG_DONATE = 10; // PG_STATS / PG_SOUND / PG_PERM: mở màn riêng; PG_DONATE: mã QR ủng hộ (cuối danh mục)
-        private static final String[] PG_NAMES = {"Themes", "Layout", "Auto Theme", Features.PAGES[0], Features.PAGES[1], Features.PAGES[2], "Logs", "Car Stats", "Audio", "Permissions", ""};
+        private static final String[] PG_NAMES = {"ظاهر و پوسته", "چیدمان صفحه", "تغییر خودکار", Features.PAGES[0], Features.PAGES[1], Features.PAGES[2], "گزارش سیستم", "اطلاعات خودرو", "صدا", "مجوزهای برنامه", "Ủng hộ tôi"};
         private static final int[] PG_COLORS = {0xFF0A84FF, 0xFF5E5CE6, 0xFFFF9F0A, 0xFF30B0C7, 0xFF34C759, 0xFFFF453A, 0xFF8E8E93, 0xFFBF5AF2, 0xFFFF2D55, 0xFF64D2FF, 0xFFFF375F};
         private final int[] pages;        // các trang có trong bản đang chạy (bản chia sẻ thiếu "Lái xe")
         private int page = PG_STYLE;
@@ -139,7 +139,7 @@ public final class SettingsActivity extends Activity {
             int[] tmp = new int[PG_NAMES.length];
             for (int i = 0; i < PG_NAMES.length; i++)
                 if (i < PG_FEAT || i >= PG_LOG || Features.pageAvailable(i - PG_FEAT)) tmp[n++] = i;
-            { // "Thông số xe", "Âm thanh" lên đầu; còn lại giữ thứ tự (Quyền ứng dụng nằm cuối, sau Nhật ký)
+            { // "اطلاعات خودرو", "صدا" lên đầu; còn lại giữ thứ tự (Quyền ứng dụng nằm cuối, sau Nhật ký)
                 int[] o = new int[n]; int k = 0;
                 o[k++] = PG_STATS; o[k++] = PG_SOUND;
                 for (int i = 0; i < n; i++) if (tmp[i] != PG_STATS && tmp[i] != PG_SOUND) o[k++] = tmp[i];
@@ -184,7 +184,7 @@ public final class SettingsActivity extends Activity {
             handler.removeCallbacks(logTick);
             if (page == PG_LOG || page == PG_AUTO) handler.post(logTick); // trạng thái / đếm ngược
             if (page == PG_DONATE) {
-                if (qr == null) try { qr = null; } catch (Throwable e) { qr = null; }
+                if (qr == null) try { qr = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.ung_ho_qr); } catch (Throwable e) { qr = null; }
             } else if (qr != null) { qr.recycle(); qr = null; }
         }
 
@@ -245,7 +245,7 @@ public final class SettingsActivity extends Activity {
             else if (page == PG_LAYOUT) drawLayouts(c, t, x, w);
             else if (page == PG_AUTO) drawAuto(c, t, x, w);
             else if (page == PG_LOG) drawLog(c, t, x, w);
-            else if (page == PG_DONATE) {}
+            else if (page == PG_DONATE) drawDonate(c, t, x, w);
             else drawFeatures(c, t, x, w, page - PG_FEAT);
             c.restore();
         }
@@ -258,10 +258,10 @@ public final class SettingsActivity extends Activity {
             c.drawRoundRect(r, 28, 28, paint);
             float x = M + 14, w = SIDE_W - 28;
             pill(c, t, x, 38, 150, 48, pressed == HIT_BACK, false);
-            label(c, "‹  Back", x + 75, 38 + 32, 22, t.title, Theme.regular(), 0, 0, Paint.Align.CENTER);
+            label(c, "‹  Quay lại", x + 75, 38 + 32, 22, t.title, Theme.regular(), 0, 0, Paint.Align.CENTER);
             zone(HIT_BACK, x - 6, 28, x + 170, 96);
-            label(c, "Settings", x + 10, 130, 34, t.title, Theme.medium(), 0, 0);
-            final float ITEM_STEP = pages.length > 10 ? 44 : pages.length > 9 ? 48 : pages.length > 8 ? 52 : SettingsView.ITEM_STEP, ITEM_H = pages.length > 10 ? 40 : pages.length > 9 ? 44 : pages.length > 8 ? 48 : SettingsView.ITEM_H; // 30/11: thêm "Ủng hộ tôi" → 11 mục // 29/11: thêm "Âm thanh" → 9 mục, thu khoảng cách cho khỏi đè dòng bản quyền
+            label(c, "تنظیمات Car Home", x + 10, 130, 34, t.title, Theme.medium(), 0, 0);
+            final float ITEM_STEP = pages.length > 10 ? 44 : pages.length > 9 ? 48 : pages.length > 8 ? 52 : SettingsView.ITEM_STEP, ITEM_H = pages.length > 10 ? 40 : pages.length > 9 ? 44 : pages.length > 8 ? 48 : SettingsView.ITEM_H; // 30/11: thêm "Ủng hộ tôi" → 11 mục // 29/11: thêm "صدا" → 9 mục, thu khoảng cách cho khỏi đè dòng bản quyền
             for (int i = 0; i < pages.length; i++) {
                 int pg = pages[i];
                 float y = ITEM_Y + i * ITEM_STEP;
@@ -342,7 +342,7 @@ public final class SettingsActivity extends Activity {
             paint.setStyle(Paint.Style.FILL);
         }
 
-        /** Trang "Giao diện": thanh chọn nhóm kiểu iOS + 6 ảnh thu nhỏ (3 cột). */
+        /** Trang "ظاهر و پوسته": thanh chọn nhóm kiểu iOS + 6 ảnh thu nhỏ (3 cột). */
         private void drawStyles(Canvas c, Theme t, float x, float w) {
             float segW = 190, segH = 50, segY = 100;
             int n = HomeStyle.GROUPS.length;
@@ -360,7 +360,7 @@ public final class SettingsActivity extends Activity {
                 label(c, HomeStyle.GROUPS[k], sx + segW / 2, segY + 33, 22, on ? ON_ACCENT : t.title, Theme.medium(), 0, segW - 16, Paint.Align.CENTER);
                 zone(HIT_SUB - k, sx, segY - 6, sx + segW, segY + segH + 6);
             }
-            String hint = sub == 1 ? "Nền + màu nhấn theo màu xe (ấn giữ hình xe để đổi màu)" : sub == 2 ? "Kiểu game 8-bit" : "Chạm một kiểu để dùng";
+            String hint = sub == 1 ? "رنگ پس‌زمینه هماهنگ با رنگ خودرو (برای تغییر رنگ روی خودرو نگه دارید)" : sub == 2 ? "سبک رترو ۸ بیتی" : "برای انتخاب یک پوسته لمس کنید";
             label(c, hint, cr(), segY + 33, 19, t.sub, Theme.regular(), 0, w - n * segW - 30, Paint.Align.RIGHT);
             float gap = 24, tw = (w - 2 * gap) / 3, th = tw * 0.375f, top = 176, step = th + 64;
             for (int i = HomeStyle.GROUP_START[sub]; i < HomeStyle.GROUP_END[sub]; i++) {
@@ -409,9 +409,9 @@ public final class SettingsActivity extends Activity {
             c.restore();
         }
 
-        /** Trang "Bố cục": 11 ảnh thu nhỏ (4 cột), vẽ bằng kiểu đang chọn. */
+        /** Trang "چیدمان صفحه": 11 ảnh thu nhỏ (4 cột), vẽ bằng kiểu đang chọn. */
         private void drawLayouts(Canvas c, Theme t, float x, float w) {
-            label(c, "Chỗ xe, nhạc, ô và khung YouTube / CarPlay", x + 150, 76, 19, t.sub, Theme.regular(), 0, w - 150 - 520);
+            label(c, "چیدمان خودرو، موزیک، کاشی‌ها و کارپلی", x + 150, 76, 19, t.sub, Theme.regular(), 0, w - 150 - 520);
             float gap = 20, tw = (w - 3 * gap) / 4, th = tw * 0.375f, top = 106, step = th + 46;
             for (int l = 0; l < Layouts.COUNT; l++) {
                 float tx = x + (l % 4) * (tw + gap), ty = top + (l / 4) * step;
@@ -460,11 +460,11 @@ public final class SettingsActivity extends Activity {
             zone(id, x, y, x + w, y + ROW_H);
         }
 
-        /** Trang "Tự đổi": khoảng thời gian, 3 công tắc, trạng thái lần đổi tới. */
+        /** Trang "تغییر خودکار": khoảng thời gian, 3 công tắc, trạng thái lần đổi tới. */
         private void drawAuto(Canvas c, Theme t, float x, float w) {
             Context ctx = getContext();
             int mode = AutoTheme.mode(ctx), n = AutoTheme.LABELS.length;
-            section(c, t, "TỰ ĐỔI GIAO DIỆN SAU", x, 120);
+            section(c, t, "تغییر خودکار پوسته پس از", x, 120);
             float gap = 10, bw = (w - (n - 1) * gap) / n, by = 132, bh = 54;
             for (int m = 0; m < n; m++) {
                 float bx = x + m * (bw + gap);
@@ -476,7 +476,7 @@ public final class SettingsActivity extends Activity {
             float cy = 236;
             card(c, t, x, cy, w, 3);
             int g = HomeStyle.group(selected);
-            row(c, t, HIT_AUTO_ROW, "Đổi qua tất cả " + HomeStyle.SHOWN + " kiểu", "Tắt: chỉ đổi trong nhóm “" + HomeStyle.GROUPS[g] + "” của kiểu đang dùng",
+            row(c, t, HIT_AUTO_ROW, "Đổi qua tất cả " + HomeStyle.SHOWN + " مدل", "Tắt: chỉ đổi trong nhóm “" + HomeStyle.GROUPS[g] + "” của kiểu đang dùng",
                     AutoTheme.all(ctx), x, cy, w);
             row(c, t, HIT_AUTO_ROW + 1, "Đổi cả bố cục", "Xe, thẻ nhạc, đồng hồ và các ô bay sang chỗ mới (đang mở YouTube / CarPlay thì giữ bố cục)",
                     AutoTheme.layouts(ctx), x, cy + ROW_H, w);
@@ -484,8 +484,8 @@ public final class SettingsActivity extends Activity {
             StringBuilder br = new StringBuilder();
             for (int s = 0; s < HomeStyle.COUNT; s++)
                 if (!HomeStyle.removed(s) && AutoTheme.bright(ctx, s)) br.append(br.length() > 0 ? ", " : "").append(HomeStyle.NAMES[s]);
-            String note = "Bây giờ: " + (night ? "trời tối" : "trời sáng") + " (" + AutoTheme.nightWhy + ")  ·  Kiểu sáng: " + (br.length() > 0 ? br : "không có");
-            row(c, t, HIT_AUTO_ROW + 2, "Trời tối không đổi sang giao diện sáng", note, skip, x, cy + 2 * ROW_H, w);
+            String note = "فعلی: " + (night ? "trời tối" : "trời sáng") + " (" + AutoTheme.nightWhy + ")  ·  Kiểu sáng: " + (br.length() > 0 ? br : "ندارد");
+            row(c, t, HIT_AUTO_ROW + 2, "در شب به حالت روشن تغییر نکند", note, skip, x, cy + 2 * ROW_H, w);
 
             int nx = AutoTheme.next(ctx, selected);
             String next = nx == selected ? "giữ nguyên (không có kiểu tối khác)" : HomeStyle.NAMES[nx];
@@ -529,8 +529,8 @@ public final class SettingsActivity extends Activity {
                 section(c, t, "YOUTUBE (RIUTUBE)", sx, sy + 20);
                 r.set(sx, sy + 32, sx + colW, sy + 32 + ROW_H + 64);
                 paint.setStyle(Paint.Style.FILL); paint.setColor(cardColor(t)); c.drawRoundRect(r, 18, 18, paint);
-                label(c, "Chất lượng mặc định", sx + 22, sy + 32 + 31, 24, t.title, Theme.regular(), 0, colW - 44);
-                label(c, "Tối đa 1080p · đổi riêng từng video ngay trên khung video", sx + 22, sy + 32 + 55, 16, t.sub, Theme.regular(), 0, colW - 44);
+                label(c, "کیفیت پیش‌فرض ویدیو", sx + 22, sy + 32 + 31, 24, t.title, Theme.regular(), 0, colW - 44);
+                label(c, "حداکثر 1080p · قابل تغییر برای هر ویدیو", sx + 22, sy + 32 + 55, 16, t.sub, Theme.regular(), 0, colW - 44);
                 int cur = YtPanel.quality(getContext());
                 float bx = sx + 22, bw = (colW - 44 - 4 * 8) / 5f, by = sy + 32 + ROW_H + 6;
                 for (int i = 0; i < YtPanel.QUALITIES.length; i++) {
@@ -542,7 +542,7 @@ public final class SettingsActivity extends Activity {
                     zone(HIT_YTQ + i, bx + i * (bw + 8), by - 4, bx + i * (bw + 8) + bw, by + 48);
                 }
             }
-            label(c, "Bật / tắt có tác dụng ngay.", cr(), 690, 17, t.sub, Theme.regular(), 0, 0, Paint.Align.RIGHT);
+            label(c, "تغییرات بلافاصله اعمال می‌شوند.", cr(), 690, 17, t.sub, Theme.regular(), 0, 0, Paint.Align.RIGHT);
         }
 
         /** Trang Nhật ký: công tắc ghi, trạng thái, 3 nút Đánh dấu / Gửi / Xoá, lời giải thích. */
@@ -559,7 +559,7 @@ public final class SettingsActivity extends Activity {
                 r.set(qx, top, qx + wq, top + h);
                 c.drawBitmap(qr, null, r, bmp);
             } else label(c, "Không tải được mã QR", x + w / 2, top + h / 2, 22, 0xFF8E8E93, Theme.regular(), 0, 0, Paint.Align.CENTER);
-            label(c, "Carhome còn update đến khi bán xe.", x + w / 2, top + h + 62, 26, t.title, Theme.medium(), 0, w, Paint.Align.CENTER);
+            label(c, "Car Home فارسی — نسخه اختصاصی بایک U5 Plus", x + w / 2, top + h + 62, 26, t.title, Theme.medium(), 0, w, Paint.Align.CENTER);
         }
 
         private void drawLog(Canvas c, Theme t, float x, float w) {
@@ -567,7 +567,7 @@ public final class SettingsActivity extends Activity {
             section(c, t, "NHẬT KÝ XE · THỬ XE THỰC TẾ KHÔNG CẦN NỐI MÁY TÍNH", x, 124);
             card(c, t, x, 136, w, 1);
             boolean on = CarLog.on(ctx);
-            row(c, t, HIT_LOG_ON, "Ghi nhật ký xe", "Log mọi app + trạng thái xe mỗi phút (RAM, nhiệt, mạng, Bluetooth, tốc độ). Tối đa ~30 MB, tự bỏ phần cũ.",
+            row(c, t, HIT_LOG_ON, "ثبت گزارش خودرو", "Log mọi app + trạng thái xe mỗi phút (RAM, nhiệt, mạng, Bluetooth, tốc độ). Tối đa ~30 MB, tự bỏ phần cũ.",
                     on, x, 136, w);
             label(c, CarLog.status(ctx), x + 6, 256, 25, t.title, Theme.regular(), 0, w);
             String busy = CarLog.busy();
@@ -576,7 +576,7 @@ public final class SettingsActivity extends Activity {
                 label(c, sub, x + 6, 292, 20, busy == null && logMsgBad ? 0xFFFFB547 : t.sub, Theme.regular(), 0, w);
             float gap = 20, bw = (w - 2 * gap) / 3, by = 322, bh = 76;
             boolean armed = SystemClock.uptimeMillis() < clearArmedUntil;
-            String[] names = {"Đánh dấu lúc này", busy != null ? "Đang gửi…" : "Gửi lên máy chủ", armed ? "Chạm lần nữa để xoá" : "Xoá nhật ký"};
+            String[] names = {"Đánh dấu lúc này", busy != null ? "Đang gửi…" : "ارسال به سرور", armed ? "برای پاک کردن دوباره لمس کنید" : "پاک کردن گزارش"};
             for (int i = 0; i < 3; i++) {
                 float bx = x + i * (bw + gap);
                 boolean primary = i == 0 && on;

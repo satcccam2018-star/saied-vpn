@@ -33,18 +33,26 @@ final class HomeView extends View {
         void onMediaKey(int which); // -1 = bài trước, 0 = phát/dừng, 1 = bài sau
         void onThemeToggle();
         void onAllApps();
+        void onNeshan();
+        void onTelewebion();
+        void onCam360();
+        void onDvr();
+        void onBluetooth();
+        void onWifiQuick();
+        void onGallery();
     }
 
     static final float DW = 1776f, DH = 720f;
     // Bản chia sẻ (không Bản đồ, không MinAI): ô 0 = Điều hoà (app xe), ô 3 = Ứng dụng
-    static final String[] LABELS = BuildConfig.LITE ? new String[]{"Điều hoà", "Điện thoại", "Nhạc", "Ứng dụng", "Video", "Cài đặt"}
-            : new String[]{"Bản đồ", "Điện thoại", "Nhạc", "MinAI", "CarPlay", "Cài đặt"}; // ô 4: Video → CarPlay (chủ xe, 26/11)
+    static final String[] LABELS = BuildConfig.LITE ? new String[]{"کولر", "تماس", "موسیقی", "برنامه‌ها", "یوتیوب", "تنظیمات"}
+            : new String[]{"یوتیوب", "تماس", "موسیقی", "جیمی", "کارپلی", "تنظیمات"}; // ô 4: Video → CarPlay (chủ xe, 26/11)
     static final int[] ICON = BuildConfig.LITE ? new int[]{Icons.FAN, Icons.PHONE, Icons.MUSIC, Icons.APPS, Icons.VIDEO, Icons.SETTINGS}
             : new int[]{Icons.MAP, Icons.PHONE, Icons.MUSIC, Icons.MINAI, Icons.CARPLAY, Icons.SETTINGS};
 
     // Hình học (toạ độ thiết kế, cao 720). Bề rộng thiết kế là 1776 khi cột trái của hãng hiện; khi Car Home
     // chạy toàn màn hình (cột trái ẩn) thì rộng 1920 và phần dư được chia cho thẻ nhạc (1/2) và 3 ô (1/6 mỗi ô).
-    static final float MX = 60, MY = 110, MH = 550;                     // thẻ nhạc
+    static final float MX = 60, MY = 110, MH = 550;
+    private float mediaH() { return style == HomeStyle.HALVES ? MH : 300f; }                     // thẻ nhạc
     private static final float CARD_GAP = 48;
     private float TY = 110, TH = 265, GAP = 20;                          // lưới ô (đổi theo kiểu màn hình)
     private int cols = 3;
@@ -85,14 +93,15 @@ final class HomeView extends View {
             barX = MX; barW = 500; barY = 478;
             CTRL_Y = 580; playR = 42;
             PLAY_X = MX + 135;
-        } else { // xe ở giữa: thẻ nhạc hẹp bên trái, 6 ô 2 cột bên phải
-            MW = 540; cols = 2; TY = 110; TH = 170; GAP = 20; TW = 260;
-            TX = w - 60 - (2 * TW + GAP);
-            coverX = MX + 34; coverY = MY + 34; coverS = 180;
-            textX = MX + 242; srcY = MY + 72; titleY = MY + 130; artistY = MY + 170; titleSize = TITLE_SIZE;
-            titleW = MW - 242 - 30;
-            barX = MX + 34; barW = MW - 68; barY = MY + 288;
-            CTRL_Y = 578; playR = 52;
+        } else { // پوسته جدید: پلیر جمع‌وجور چپ، خودرو + سرعت‌سنج واقعی وسط، ۶ دکمه افقی باریک در پایین
+            MW = 470; cols = 6; TY = 626; TH = 68; GAP = 14;
+            TW = (w - 120 - 5 * GAP) / 6f;
+            TX = 60;
+            coverX = MX + 20; coverY = MY + 22; coverS = 104;
+            textX = MX + 142; srcY = MY + 50; titleY = MY + 90; artistY = MY + 124; titleSize = 28;
+            titleW = MW - 160;
+            barX = MX + 20; barW = MW - 40; barY = MY + 158;
+            CTRL_Y = MY + 238; playR = 36;
             PLAY_X = MX + MW / 2;
         }
         if (BuildConfig.LITE) { // 4 ô 2×2 chiếm đúng vùng của 6 ô cũ
@@ -122,6 +131,15 @@ final class HomeView extends View {
     }
 
     int style() { return style; }
+    private int liveSpeedKmh = 0;
+    private float liveOdoKm = -1f;
+    void setLiveSpeed(int kmh, float odoKm) {
+        if (kmh < 0) kmh = 0;
+        if (kmh == liveSpeedKmh && Math.abs(odoKm - liveOdoKm) < 0.5f) return;
+        liveSpeedKmh = kmh;
+        liveOdoKm = odoKm;
+        invalidate();
+    }
 
     // ---------- Bố cục (2026-11-27, chủ xe duyệt 10 mẫu "bo-cuc-10"): 0 = như cũ, 1..10 = Layouts ----------
     private int lay;
@@ -160,7 +178,7 @@ final class HomeView extends View {
 
     // ---------- CarPlay (2026-11-24): iPhone nối qua hộp CPC200 → khung CarPlay thay chỗ lưới ô bên phải ----------
     private boolean carPlayMode;
-    private String carPlayMsg = "Đang mở CarPlay…";
+    private String carPlayMsg = "در حال باز کردن کارپلی…";
 
     void setCarPlayMode(boolean on) {
         if (carPlayMode == on) return;
@@ -174,7 +192,7 @@ final class HomeView extends View {
 
     /** Lời nhắc trong khung CarPlay khi chưa có hình (null = đang có hình). */
     void setCarPlayMsg(String m) {
-        String t = m == null ? "" : m + "\n\nChạm để đóng";
+        String t = m == null ? "" : m + "\n\nبرای بستن لمس کنید";
         if (t.equals(carPlayMsg)) return;
         carPlayMsg = t;
         invalidate();
@@ -186,7 +204,7 @@ final class HomeView extends View {
     /** Khe chừa ở mép màn hình cho khung bo tròn 4 góc (bản đồ, CarPlay) — mục G/H, 2026-11-26. */
     static final float EDGE_GAP = 16;
 
-    /** Kiểu có xe: CarPlay nằm BÊN TRÁI (chỗ thẻ nhạc / bản đồ), mép trên dưới nút "Ứng dụng". */
+    /** Kiểu có xe: CarPlay nằm BÊN TRÁI (chỗ thẻ nhạc / bản đồ), mép trên dưới nút "برنامه‌ها". */
     private static final float CP_TOP_LEFT = HomeView.AY + HomeView.AH + 14;
 
     /**
@@ -542,12 +560,12 @@ final class HomeView extends View {
         mapRectDesign(d);
         if (style != HomeStyle.CAR_MINIMAL) glass(c, 6, d.left, d.top, d.width(), d.height(), 32, false);
         else fillRound(c, d.left, d.top, d.width(), d.height(), 26, 0x14FFFFFF);
-        label(c, "Đang mở bản đồ…", d.centerX(), d.centerY(), 24, theme.sub, regular, Paint.Align.CENTER, 0, 0);
+        label(c, "در حال باز کردن نقشه…", d.centerX(), d.centerY(), 24, theme.sub, regular, Paint.Align.CENTER, 0, 0);
     }
-    // Nút "Ứng dụng" ở góc trên trái, ngang hàng với chữ trạng thái của hãng ở góc trên phải.
+    // Nút "برنامه‌ها" ở góc trên trái, ngang hàng với chữ trạng thái của hãng ở góc trên phải.
     static final float AX = MX, AY = 24, AW = 218, AH = 60;
 
-    /** Dải danh sách phát trên thanh trên (DockStrip): từ sau nút "Ứng dụng" tới trước viên Wi-Fi / RAM, cao bằng nút. */
+    /** Dải danh sách phát trên thanh trên (DockStrip): từ sau nút "برنامه‌ها" tới trước viên Wi-Fi / RAM, cao bằng nút. */
     android.graphics.Rect dockStripRect() {
         float l = AX + AW + 24, r = 1262, t = AY, b = AY + AH;
         return new android.graphics.Rect(Math.round(ox + l * scale), Math.round(oy + t * scale), Math.round(ox + r * scale),
@@ -570,7 +588,7 @@ final class HomeView extends View {
     // 0..5 = ô, 10 = thẻ nhạc, 11/12/13 = trước/phát/sau, 14 = nút sáng/tối, 15 = nút Ứng dụng
     private int pressed = NONE;
     private static final int P_CENTER = 9; // phần giữa (xe, đồng hồ): chỉ để hiện dần, không bấm được
-    private static final int NONE = -1, P_CARD = 10, P_PREV = 11, P_PLAY = 12, P_NEXT = 13, P_THEME = 14, P_APPS = 15;
+    private static final int NONE = -1, P_CARD = 10, P_PREV = 11, P_PLAY = 12, P_NEXT = 13, P_THEME = 14, P_APPS = 15, P_NESHAN = 16, P_TELEWEBION = 17, P_CAM360 = 18, P_DVR = 19, P_BT = 20, P_WIFI = 21, P_LANG = -18, P_GALLERY = 22;
     private boolean longFired;
     private float downX, downY;
     private final Runnable longPress = new Runnable() {
@@ -585,7 +603,7 @@ final class HomeView extends View {
     };
 
     // Trạng thái nhạc, do MainActivity cập nhật
-    private String title = "Nhạc", artist = "Chạm để mở ứng dụng nhạc", source = "NHẠC";
+    private String title = "موسیقی", artist = "برای باز کردن پلیر فلش و موسیقی لمس کنید", source = "موسیقی";
     private long posMs, durMs;
     private boolean playing, hasSession;
     private Bitmap art;
@@ -839,12 +857,38 @@ final class HomeView extends View {
         invalidate();
     }
 
+    private static final int[] TOP_PIDS = {P_NESHAN, P_TELEWEBION, P_CAM360, P_DVR, P_BT, P_WIFI, P_GALLERY};
+    private boolean isEn() { return UiLang.isEn(getContext()); }
+    private String lbl(int i) {
+        String[] en = {"YouTube", "Phone", "Music", "Jimmy", "CarPlay", "Settings"};
+        return isEn() && i >= 0 && i < en.length ? en[i] : LABELS[i];
+    }
+    private static final String[] TOP_LABELS_EN = {"Neshan", "Telewebion", "DVR Rec", "Radio", "BT", "Wi-Fi", "Album"};
+    private static final String[] TOP_LABELS = {"نشان", "تلوبیون", "دوربین ضبط", "رادیو", "بلوتوث", "وای‌فای", "آلبوم"};
+    private static final float[] TOP_W = {112, 122, 146, 146, 118, 116, 108};
+
     private void drawAppsButton(Canvas c) {
         if (!el(E_APPS, AX, AY, AX + AW, AY + AH)) return;
         if (style != HomeStyle.CAR_MINIMAL) glass(c, 7, AX, AY, AW, AH, AH / 2, pressed == P_APPS);
         else if (pressed == P_APPS) fillRound(c, AX, AY, AW, AH, AH / 2, 0x1FFFFFFF);
         Icons.draw(c, scale, Icons.APPS, AX + 40, AY + AH / 2, 32, theme.icon, 1.6f, paint);
-        label(c, "Ứng dụng", AX + 70, AY + AH / 2 + 9, 25, theme.label, regular, Paint.Align.LEFT, 0, AW - 84);
+        label(c, isEn() ? "All Apps" : "همه برنامه‌ها", AX + 70, AY + AH / 2 + 9, 24, theme.label, regular, Paint.Align.LEFT, 0, AW - 84);
+        float cx = AX + AW + 12;
+        for (int i = 0; i < TOP_PIDS.length; i++) {
+            float w = TOP_W[i];
+            if (cx + w > DW - 24) break;
+            if (style != HomeStyle.CAR_MINIMAL) glass(c, 7, cx, AY, w, AH, AH / 2, pressed == TOP_PIDS[i]);
+            else if (pressed == TOP_PIDS[i]) fillRound(c, cx, AY, w, AH, AH / 2, 0x1FFFFFFF);
+            int col = (TOP_PIDS[i] == P_NESHAN || TOP_PIDS[i] == P_CAM360) ? theme.accent : theme.title;
+            label(c, isEn() ? TOP_LABELS_EN[i] : TOP_LABELS[i], cx + w / 2, AY + AH / 2 + 8, 21, col, medium, Paint.Align.CENTER, 0, w - 16);
+            cx += w + 10;
+        }
+        float lw = 96;
+        float lx = dw - 60 - lw;
+        if (lx > cx + 8) {
+            glass(c, 7, lx, AY, lw, AH, AH / 2, pressed == P_LANG);
+            label(c, isEn() ? "فا | EN" : "EN | فا", lx + lw / 2, AY + AH / 2 + 8, 19, theme.accent, medium, Paint.Align.CENTER, 0, lw - 12);
+        }
     }
 
     /** Thẻ kính: lớp màu trong suốt, dải bóng chéo và viền sáng ở góc trên trái. */
@@ -888,7 +932,7 @@ final class HomeView extends View {
         boolean min = style == HomeStyle.CAR_MINIMAL;
         float mdx = cardRight() ? TX - MX : 0; // vẽ trong khung đã dời sang cột phải
         if (!el(E_MUSIC, MX + mdx - (min ? 16 : 0), MY, MX + mdx + MW + (min ? 16 : 0), MY + MH)) return;
-        if (!min) glass(c, 6, MX, MY, MW, MH, 32, pressed == P_CARD);
+        if (!min) glass(c, 6, MX, MY, MW, mediaH(), 28, pressed == P_CARD);
         else if (pressed == P_CARD) fillRound(c, MX - 16, MY + 20, MW + 32, MH - 20, 26, 0x14FFFFFF);
         float cs = coverS, crad = cs * 0.096f;
         if (art != null) {
@@ -1033,12 +1077,18 @@ final class HomeView extends View {
         if (style == HomeStyle.CAR_MINIMAL) { // hàng: biểu tượng trái, tên phải, nền rất nhạt
             fillRound(c, x, y, TW, TH, 26, pressed == i ? 0x24FFFFFF : 0x0BFFFFFF);
             Icons.draw(c, scale, ICON[i], x + 52, y + TH / 2, 46, ic, 1.5f, paint);
-            label(c, LABELS[i], x + 92, y + TH / 2 + 9, 25, theme.label, regular, Paint.Align.LEFT, 0, TW - 104);
+            label(c, lbl(i), x + 92, y + TH / 2 + 9, 25, theme.label, regular, Paint.Align.LEFT, 0, TW - 104);
             return;
         }
-        glass(c, i, x, y, TW, TH, RAD, pressed == i);
-        Icons.draw(c, scale, ICON[i], x + TW / 2, y + TH * 0.42f, Math.min(76, TH * 0.34f), ic, 1.4f, paint);
-        label(c, LABELS[i], x + TW / 2, y + TH * 0.79f, 25, theme.label, regular, Paint.Align.CENTER, 0, TW - 24);
+        if (TH <= 90) {
+            glass(c, i, x, y, TW, TH, TH / 2f, pressed == i);
+            Icons.draw(c, scale, ICON[i], x + 40, y + TH / 2f, 30, ic, 1.5f, paint);
+            label(c, lbl(i), x + TW / 2f + 14, y + TH / 2f + 8, 22, theme.label, medium, Paint.Align.CENTER, 0, TW - 64);
+        } else {
+            glass(c, i, x, y, TW, TH, RAD, pressed == i);
+            Icons.draw(c, scale, ICON[i], x + TW / 2, y + TH * 0.42f, Math.min(76, TH * 0.34f), ic, 1.4f, paint);
+            label(c, lbl(i), x + TW / 2, y + TH * 0.79f, 25, theme.label, regular, Paint.Align.CENTER, 0, TW - 24);
+        }
     }
 
     private static String time(long ms) {
@@ -1049,6 +1099,17 @@ final class HomeView extends View {
     private int hit(float x, float y) {
         if (lay != 0) return layoutHit(x, y);
         if (x >= AX - 10 && x < AX + AW + 10 && y >= AY - 14 && y < AY + AH + 14) return P_APPS;
+        if (y >= AY - 14 && y < AY + AH + 14) {
+            float cx = AX + AW + 12;
+            for (int i = 0; i < TOP_PIDS.length; i++) {
+                float w = TOP_W[i];
+                if (cx + w > DW - 24) break;
+                if (x >= cx && x < cx + w) return TOP_PIDS[i];
+                cx += w + 10;
+            }
+            float lw = 96, lx = dw - 60 - lw;
+            if (x >= lx && x < lx + lw) return P_LANG;
+        }
         if (carPlayMode) { // khung CarPlay nhận chạm (CarPlayPanel nằm trên)
             RectF cp = new RectF();
             carPlayRectDesign(cp);
@@ -1070,7 +1131,7 @@ final class HomeView extends View {
         }
         if (cardRight()) x -= TX - MX; // hộp nhạc ở cột phải: đổi về toạ độ thẻ nhạc gốc
         else if (mapMode || carPlayLeft()) return NONE; // chỗ bản đồ: MapPanel nhận chạm; thẻ nhạc bị CarPlay đè
-        if (x >= MX && x < MX + MW && y >= MY && y < MY + MH) {
+        if (x >= MX && x < MX + MW && y >= MY && y < MY + mediaH()) {
             if (style == HomeStyle.HALVES && Math.hypot(x - THEME_X, y - THEME_Y) <= 52) return P_THEME;
             if (Math.abs(y - CTRL_Y) <= 64) {
                 if (Math.abs(x - PREV_X) <= 60) return P_PREV;
@@ -1121,6 +1182,13 @@ final class HomeView extends View {
                     else if (p == P_CARD) listener.onMediaCard();
                     else if (p == P_THEME) listener.onThemeToggle();
                     else if (p == P_APPS) listener.onAllApps();
+                    else if (p == P_NESHAN) listener.onNeshan();
+                    else if (p == P_TELEWEBION) listener.onTelewebion();
+                    else if (p == P_CAM360) listener.onCam360();
+                    else if (p == P_DVR) listener.onDvr();
+                    else if (p == P_BT) listener.onBluetooth();
+                    else if (p == P_WIFI) listener.onWifiQuick();
+                    else if (p == P_GALLERY) listener.onGallery();
                     else listener.onMediaKey(p - P_PLAY);
                 }
                 return true;
@@ -1198,6 +1266,7 @@ final class HomeView extends View {
     private static final float DOT_R = 13, DOT_GAP = 46;
 
     private int carColor() {
+        if (Theme.sport) return 2; // حالت اسپرت: خودروی قرمز (u5plus_do)
         if (carColor < 0) carColor = Math.max(0, Math.min(2, getContext().getSharedPreferences("carhome", android.content.Context.MODE_PRIVATE).getInt("car_color", 0)));
         return carColor;
     }
@@ -1606,7 +1675,26 @@ final class HomeView extends View {
         }
     }
 
-    private String outsideText() { return outside == CarInfo.UNKNOWN ? null : "Ngoài trời " + outside + "°"; }
+    private String outsideText() { return outside == CarInfo.UNKNOWN ? null : "بیرون " + outside + "°"; }
+
+    private void drawSpeedBadge(Canvas c, float cx, float y) {
+        float bw = 240, bh = 210;
+        glass(c, 7, cx - bw / 2f, y, bw, bh, 28, false);
+        float gx = cx, gy = y + 114, gr = 76;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(10f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setColor(theme.track);
+        r.set(gx - gr, gy - gr, gx + gr, gy + gr);
+        c.drawArc(r, 140, 260, false, paint);
+        float sweep = Math.min(1f, liveSpeedKmh / 180f) * 260f;
+        paint.setColor(theme.accent);
+        if (sweep > 1f) c.drawArc(r, 140, sweep, false, paint);
+        paint.setStyle(Paint.Style.FILL);
+        label(c, String.valueOf(liveSpeedKmh), gx, gy + 18, 58, theme.title, medium, Paint.Align.CENTER, 0, 130);
+        label(c, "km/h", gx, gy + 44, 17, theme.sub, regular, Paint.Align.CENTER, 0, 80);
+        label(c, isEn() ? "● USB Auto Rec" : "● ضبط خودکار فلش", gx, y + bh - 18, 15, 0xFF34D399, medium, Paint.Align.CENTER, 0, bw - 20);
+    }
 
     private void drawCenter(Canvas c) {
         float cl = centerLeft(), cr = centerRight(), cx = (cl + cr) / 2, cw = cr - cl;
@@ -1616,6 +1704,7 @@ final class HomeView extends View {
         int lt0 = labelTag;
         labelTag = E_CLOCK; // chữ của phần giữa (giờ, ngày, tên xe) = khối "đồng hồ"
         drawCenterInner(c, cl, cr, cx, cw, t, thin);
+        drawSpeedBadge(c, dw - 170f, 122f);
         labelTag = lt0;
     }
 
@@ -1642,7 +1731,7 @@ final class HomeView extends View {
             case HomeStyle.CAR_DAY: {
                 label(c, "BEIJING U5 PLUS", cx, 132, 22, t.accent, medium, Paint.Align.CENTER, 0.32f, 0);
                 String big = outside == CarInfo.UNKNOWN ? clock : outside + "°";
-                String small = outside == CarInfo.UNKNOWN ? "" : " ngoài trời";
+                String small = outside == CarInfo.UNKNOWN ? "" : " بیرون";
                 text.setTypeface(thin);
                 text.setTextSize(72);
                 text.setLetterSpacing(0);
@@ -1672,7 +1761,7 @@ final class HomeView extends View {
                 label(c, clock, cx, 210, 120, t.title, thin, Paint.Align.CENTER, -0.01f, 0);
                 noteClock(clock, cx, 210, 120, thin, Paint.Align.CENTER, -0.01f);
                 String o = outsideText();
-                String sub = date.split(",")[0] + (outside == CarInfo.UNKNOWN ? "" : " · " + outside + "° ngoài trời");
+                String sub = date.split(",")[0] + (outside == CarInfo.UNKNOWN ? "" : " · " + outside + "° بیرون");
                 label(c, sub, cx, 252, 24, t.sub, regular, Paint.Align.CENTER, 0, cw - 40);
                 drawCar(c, cx, 330, Math.min(600, cw - 60), false);
                 if (!mapMode && !carPlayLeft()) stripAt(c, cx, 608, cw);
@@ -1783,14 +1872,14 @@ final class HomeView extends View {
     }
 
     private boolean hasGear() { return gear == CarInfo.GEAR_P || gear == CarInfo.GEAR_R || gear == CarInfo.GEAR_N || gear == CarInfo.GEAR_D || gear == CarInfo.GEAR_SPORT; }
-    /** Có nhiệt độ điều hoà để hiện: có số và điều hoà đang bật (tắt thì phần gió đã báo "Tắt"). */
+    /** Có nhiệt độ điều hoà để hiện: có số và điều hoà đang bật (tắt thì phần gió đã báo "خاموش"). */
     private boolean hasCabin() { return !Float.isNaN(cabin) && acPower != 0; }
     private boolean hasFan() { return fanLevel >= 0 && acPower >= 0; }
     private boolean stripOn() { return Features.on(Features.DRIVE_STRIP) && (hasGear() || hasCabin() || hasFan()); }
 
-    /** Ngày; thêm nhiệt độ ngoài trời khi dải số đang thay chỗ viên "Ngoài trời". */
+    /** Ngày; thêm nhiệt độ ngoài trời khi dải số đang thay chỗ viên "دمای بیرون". */
     private String dateLine() {
-        return stripOn() && outside != CarInfo.UNKNOWN ? date + " · " + outside + "° ngoài trời" : date;
+        return stripOn() && outside != CarInfo.UNKNOWN ? date + " · " + outside + "° بیرون" : date;
     }
 
     /** Vẽ dải số canh giữa tại cx (cạnh trên y) nếu bật + có số liệu; trả về true nếu đã vẽ. */
@@ -1819,7 +1908,7 @@ final class HomeView extends View {
         return r == (int) r ? (int) r + "°" : String.format(java.util.Locale.US, "%.1f°", r).replace('.', ',');
     }
 
-    private static final String AC_LAB = "điều hoà";
+    private static final String AC_LAB = "کولر";
 
     /** P R N D thành hàng ô vuông nhỏ (ô đang vào tô sáng), cạnh trái x, giữa dọc cy, cạnh ô cell. Trả về bề rộng. */
     private float gears(Canvas c, float x, float cy, float cell) {
@@ -1855,7 +1944,7 @@ final class HomeView extends View {
         return n * (bw + gap) - gap;
     }
 
-    private String fanText() { return acPower == 0 ? "Tắt" : String.valueOf(fanLevel); }
+    private String fanText() { return acPower == 0 ? "خاموش" : String.valueOf(fanLevel); }
 
     /** Dải gọn: P R N D | 24° điều hoà | quạt + vạch mức gió. Phần nào không có số liệu thì bỏ. Canh giữa tại cx, rộng tối đa maxW. */
     private void driveStrip(Canvas c, float cx, float y, float maxW, float h) {
@@ -1906,7 +1995,7 @@ final class HomeView extends View {
         }
     }
 
-    /** Thẻ lớn: "Điều hoà 24°" · "Gió · mức 3" + vạch · "Số" P R N D (bố cục 3, 4, 5, 7). Ẩn cột không có số liệu. */
+    /** Thẻ lớn: "Điều hoà 24°" · "Gió · mức 3" + vạch · "دنده" P R N D (bố cục 3, 4, 5, 7). Ẩn cột không có số liệu. */
     private void driveCard(Canvas c, float x, float y, float w, float h) {
         if (!Features.on(Features.DRIVE_STRIP)) return;
         boolean g = hasGear(), cb = hasCabin(), f = hasFan();
@@ -1917,7 +2006,7 @@ final class HomeView extends View {
         int k = 0;
         for (int i = 0; i < 3; i++) {
             if ((i == 0 && !cb) || (i == 1 && !f) || (i == 2 && !g)) continue;
-            String lab = i == 0 ? "Điều hoà" : i == 1 ? (acPower == 0 ? "Điều hoà tắt" : "Gió · mức " + fanLevel) : "Số";
+            String lab = i == 0 ? "کولر" : i == 1 ? (acPower == 0 ? "کولر خاموش" : "باد · سطح " + fanLevel) : "دنده";
             if (w < 500) { // thẻ hẹp (bố cục 7): mỗi mục một hàng, chữ trái, số phải
                 float rowH = (h - 20) / n, cy = y + 10 + rowH * (k + 0.5f), right = x + w - 24;
                 label(c, lab, x + 24, cy + 7, 19, theme.sub, regular, Paint.Align.LEFT, 0, w * 0.45f);
@@ -1956,15 +2045,15 @@ final class HomeView extends View {
      */
     private void statBox(Canvas c, float x, float y, float w, float h, int kind) {
         String v0 = outside == CarInfo.UNKNOWN ? null : outside + "°", v1 = hasCabin() ? cabinText() : null;
-        String v = kind == 0 ? v0 : v1, lab = kind == 0 ? "Ngoài trời" : "Điều hoà";
+        String v = kind == 0 ? v0 : v1, lab = kind == 0 ? "دمای بیرون" : "کولر";
         if (v == null) {
             String pct = Float.isNaN(fuelPct) ? null : Math.round(fuelPct) + "%", km = Float.isNaN(fuelKm) ? null : Math.round(fuelKm) + " km";
             boolean bothEmpty = v0 == null && v1 == null;
             if (bothEmpty && kind == 1) { // hai ô cùng trống: ô 0 = % xăng, ô 1 = km còn đi được
-                if (km != null) { v = km; lab = "Còn đi được"; }
-            } else if (pct != null) { v = pct; lab = !bothEmpty && km != null ? "Xăng · còn " + km : "Xăng còn lại"; }
-            else if (km != null && !bothEmpty) { v = km; lab = "Còn đi được"; }
-            else if (km != null && kind == 0) { v = km; lab = "Còn đi được"; }
+                if (km != null) { v = km; lab = "پیمایش"; }
+            } else if (pct != null) { v = pct; lab = !bothEmpty && km != null ? "سوخت · " + km : "سوخت"; }
+            else if (km != null && !bothEmpty) { v = km; lab = "پیمایش"; }
+            else if (km != null && kind == 0) { v = km; lab = "پیمایش"; }
         }
         if (v == null) return;
         if (!el(E_STAT0 + kind, x, y, x + w, y + h)) return;
@@ -2064,6 +2153,7 @@ final class HomeView extends View {
                     drawAppsButton(c);
                     if (fx) c.restore();
                     addHit(P_APPS, AX - 10, AY - 14, AX + AW + 10, AY + AH + 14);
+                    { float cx = AX + AW + 12; for (int i = 0; i < TOP_PIDS.length; i++) { float w = TOP_W[i]; if (cx + w > DW - 24) break; addHit(TOP_PIDS[i], cx, AY - 14, cx + w, AY + AH + 14); cx += w + 10; } }
                     break;
                 case Layouts.PANEL:
                     if (el(E_PANEL, x, y, x + w, y + h)) glassAt(c, x, y, w, h, 30, false);
@@ -2131,7 +2221,7 @@ final class HomeView extends View {
                 float is = Math.min(icon, th * 0.42f), total = is + 10 + font;
                 float icy = ty + (th - total) / 2 + is / 2;
                 Icons.draw(c, scale, ICON[i], tx + tw / 2, icy, is, ic, 1.4f, paint);
-                label(c, LABELS[i], tx + tw / 2, icy + is / 2 + 10 + font * 0.8f, font, theme.label, regular, Paint.Align.CENTER, 0, tw - 16);
+                label(c, lbl(i), tx + tw / 2, icy + is / 2 + 10 + font * 0.8f, font, theme.label, regular, Paint.Align.CENTER, 0, tw - 16);
             }
             if (on) { // ô của app đang mở: viền màu nhấn
                 paint.setStyle(Paint.Style.STROKE);
@@ -2147,7 +2237,7 @@ final class HomeView extends View {
         }
     }
 
-    /** Thanh dock (ngang / dọc), mỗi ô một biểu tượng (+ chữ); withApps: thêm mục "Ứng dụng" cuối thanh. */
+    /** Thanh dock (ngang / dọc), mỗi ô một biểu tượng (+ chữ); withApps: thêm mục "برنامه‌ها" cuối thanh. */
     private void drawDock(Canvas c, float x, float y, float w, float h, boolean vertical, boolean withLabel, boolean withApps) {
         if (el(E_DOCK, x, y, x + w, y + h)) glassAt(c, x, y, w, h, vertical ? 30 : Math.min(w, h) / 2, false);
         int n = 0;
@@ -2171,7 +2261,7 @@ final class HomeView extends View {
             if (on || pressed == id) fillRound(c, cx - cw / 2, cy - ch / 2, cw, ch, theme.pixel ? 0 : 20,
                     on ? (theme.accent & 0xFFFFFF) | 0x38000000 : theme.light ? 0x1A000000 : 0x24FFFFFF);
             int ic = apps ? Icons.APPS : ICON[i];
-            String lab = apps ? "Ứng dụng" : LABELS[i];
+            String lab = apps ? "برنامه‌ها" : LABELS[i];
             if (withLabel) {
                 Icons.draw(c, scale, ic, cx, cy - 12, 42, on ? theme.accent : theme.icon, 1.5f, paint);
                 label(c, lab, cx, cy + 34, 18, theme.label, regular, Paint.Align.CENTER, 0, step - 12);
@@ -2199,7 +2289,7 @@ final class HomeView extends View {
         boolean hasStat = false;
         for (float[] e : els) if ((int) e[0] == Layouts.STAT && Layouts.at(e, 5) == 0) hasStat = true;
         // đồng hồ hẹp (khung app đang mở): không ghép nhiệt độ ngoài trời (chữ của hãng góc phải trên đã có), kẻo dòng ngày dính vào xe
-        String d = !hasStat && w >= 450 && outside != CarInfo.UNKNOWN ? date + " · " + outside + "° ngoài trời" : date;
+        String d = !hasStat && w >= 450 && outside != CarInfo.UNKNOWN ? date + " · " + outside + "° بیرون" : date;
         int col = theme.title;
         if (theme.pixel) text.setShadowLayer(0.5f, 6, 6, theme.pxShadow);
         label(c, clock, ax, base, fs, col, thin, a, 0.02f, 0);
@@ -2306,7 +2396,7 @@ final class HomeView extends View {
         float cy = y + h / 2, px = x + 16, bs = h - 20;
         if (pressed == P_APPS) fillRound(c, px, y + 10, bs + 120, bs, bs / 2, theme.light ? 0x1A000000 : 0x24FFFFFF);
         Icons.draw(c, scale, Icons.APPS, px + bs / 2, cy, 30, theme.icon, 1.6f, paint);
-        label(c, "Ứng dụng", px + bs, cy + 8, 22, theme.label, regular, Paint.Align.LEFT, 0, 0);
+        label(c, isEn() ? "All Apps" : "همه برنامه‌ها", px + bs, cy + 8, 22, theme.label, regular, Paint.Align.LEFT, 0, 0);
         addHit(P_APPS, x, y - 10, px + bs + 130, y + h + 10);
         px += bs + 150;
         Typeface thin = Theme.light();
@@ -2332,7 +2422,7 @@ final class HomeView extends View {
             }
         }
         if (outside != CarInfo.UNKNOWN && px < x + w - 200)
-            label(c, outside + "° ngoài trời", px, cy + 8, 22, theme.sub, regular, Paint.Align.LEFT, 0, x + w - px - 30);
+            label(c, outside + "° بیرون", px, cy + 8, 22, theme.sub, regular, Paint.Align.LEFT, 0, x + w - px - 30);
     }
 
     // ---------- Đổi giao diện / bố cục có hiệu ứng (2026-11-27, chủ xe yêu cầu) ----------

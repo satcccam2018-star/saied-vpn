@@ -86,7 +86,7 @@ final class AutoWindow {
                 closeAt = now + CLOSE_DELAY_MS;
                 Log.i(TAG, "tắt máy, kính lái đang mở → đóng sau " + CLOSE_DELAY_MS / 1000 + " giây");
                 BackGestureService b = BackGestureService.instance();
-                if (b != null) b.sayShort("Kính lái đang mở, đóng sau 3 giây");
+                if (b != null) b.sayShort("شیشه راننده باز است، تا ۳ ثانیه دیگر بسته می‌شود");
             }
         }
         if (accNow >= 0) lastAcc = accNow;
@@ -188,6 +188,7 @@ final class AutoWindow {
 
     /** setVehicleState(DRIVER_WINDOW_CONTROL, 0): [khác null, thứ tự, giá trị] + tham số. */
     private static boolean closeDriverWindow(IBinder s) {
+        if (AdayoCanbus.closeDriverWindow()) return true;
         Parcel d = Parcel.obtain(), r = Parcel.obtain();
         try {
             d.writeInterfaceToken(DESC);

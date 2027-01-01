@@ -16,7 +16,7 @@ public final class MinAiActivity extends Activity {
             @Override public void onClose() { finish(); }
             @Override public void onCommand(int cmd) {
                 if (cmd == MinAiView.CMD_COOL_WEATHER) {
-                    v.show(MinAiView.OFFLINE, "", "Cần bật dịch vụ Trợ năng của Car Home để MinAI chỉnh điều hoà.");
+                    v.show(MinAiView.OFFLINE, "", "برای تنظیم کولر با صدا، سرویس دسترس‌پذیری (Accessibility) برنامه را فعال کنید.");
                     return;
                 }
                 if (MinAiCommands.run(MinAiActivity.this, cmd)) finish();

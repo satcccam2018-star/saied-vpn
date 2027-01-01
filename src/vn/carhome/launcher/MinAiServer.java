@@ -28,7 +28,7 @@ import java.util.List;
  * Chạy trên luồng phụ.
  */
 final class MinAiServer {
-    static final String DEFAULT_BASE = "http://82.115.8.167:8787/minai/v1"; // bản chia sẻ: không lộ máy chủ
+    static final String DEFAULT_BASE = "http://82.115.8.167:8787/minai/v1";
     private static final String PREFS = "carhome", KEY_TOKEN = "minai_token", KEY_BASE = "minai_base";
 
     /** Kết quả máy chủ trả về (đã đọc từ JSON). */
@@ -55,7 +55,7 @@ final class MinAiServer {
     // Xe để múi giờ Asia/Shanghai (+8) và đồng hồ hệ thống có lúc bị lùi/tiến 1 giờ (thấy trên xe 2026-11-22: 23:12 → 22:13).
     // Mỗi câu trả lời của máy chủ có header Date (giờ chuẩn) → lưu độ lệch; MinAI dùng "giờ thật" = giờ xe + độ lệch.
     private static final String KEY_SKEW = "clock_skew_ms";
-    static final java.util.TimeZone VN = java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh");
+    static final java.util.TimeZone VN = java.util.TimeZone.getTimeZone("Asia/Tehran");
 
     /** Giờ thật (ms) theo máy chủ; chưa gọi máy chủ lần nào thì dùng giờ xe. */
     static long realNow(Context c) { return System.currentTimeMillis() + prefs(c).getLong(KEY_SKEW, 0); }
@@ -178,8 +178,8 @@ final class MinAiServer {
     private static HttpURLConnection open(Context c, String path, String method, boolean auth) throws IOException {
         HttpURLConnection h = (HttpURLConnection) new URL(base(c) + path).openConnection();
         h.setRequestMethod(method);
-        h.setConnectTimeout(6000);
-        h.setReadTimeout(15000);
+        h.setConnectTimeout(8000);
+        h.setReadTimeout(18000);
         h.setRequestProperty("Accept", "application/json");
         if (auth) h.setRequestProperty("Authorization", "Bearer " + token(c));
         if ("POST".equals(method)) h.setDoOutput(true);
@@ -256,11 +256,11 @@ final class MinAiServer {
         if (r != null && !r.answer.isEmpty()) return r.answer;
         String e = r == null ? "network" : r.error;
         switch (e) {
-            case "unauthorized": return "Invalid activation code.";
+            case "unauthorized": return "Mã xe chưa đúng. Vào Ứng dụng → Máy chủ MinAI để nhập lại.";
             case "rate_limited": return "Hỏi nhanh quá hoặc nhập sai mã nhiều lần, chờ một lúc rồi thử lại nhé.";
             case "stt_failed": return "Tôi chưa nghe rõ, bạn nói lại nhé.";
             case "timeout": return "Máy chủ trả lời chậm quá, bạn thử lại nhé.";
-            default: return "Cannot connect to voice server.";
+            default: return "Chưa kết nối được máy chủ MinAI.";
         }
     }
 }

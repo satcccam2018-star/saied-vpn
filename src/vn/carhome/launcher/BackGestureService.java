@@ -1213,7 +1213,7 @@ public final class BackGestureService extends AccessibilityService {
                     all.add(a.query);
                     all.addAll(rest);
                     queue.cancel();
-                    v.show(MinAiView.THINKING, "", "Đang tìm “" + a.query + "”…");
+                    v.show(MinAiView.THINKING, "", "در حال جستجوی «" + a.query + "»…");
                     MainActivity.showYouTubePanel(); // Car Home đang hiện: mở ô YouTube; đang ở app khác: phát nền
                     YtPanel.voice(this, all, a.afterCurrent, text -> ytReply(v, text));
                     return;
@@ -1248,7 +1248,7 @@ public final class BackGestureService extends AccessibilityService {
                 boolean inner = "inner".equals(a.op) || a.value == CarInfo.CIRC_INNER;
                 boolean outer = "outer".equals(a.op) || a.value == CarInfo.CIRC_OUTER;
                 if (!inner && !outer) break;
-                v.show(MinAiView.THINKING, "", inner ? "Đang chuyển lấy gió trong…" : "Đang chuyển lấy gió ngoài…");
+                v.show(MinAiView.THINKING, "", inner ? "در حال تغییر به گردش هوای داخلی…" : "در حال تغییر به هوای بیرون…");
                 climate().setCirculation(inner, new ClimateControl.Result() {
                     @Override public void done(boolean ok, String m) {
                         if (minAi != v) return;
@@ -1273,12 +1273,49 @@ public final class BackGestureService extends AccessibilityService {
             }
             case "remind": {
                 long at = Reminders.parseIso(a.at);
-                if (!Reminders.add(this, at, a.text)) v.show(MinAiView.OFFLINE, "", "Giờ nhắc không hợp lệ, bạn nói lại nhé.");
+                if (!Reminders.add(this, at, a.text)) v.show(MinAiView.OFFLINE, "", "زمان یادآور نامعتبر بود، دوباره بگو.");
                 break;
             }
             case "remind_cancel":
                 Reminders.cancelAll(this);
                 break;
+            case "ac_power": {
+                boolean on = "on".equals(a.op) || a.value == 1;
+                if (on) {
+                    AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_POWER, 1);
+                    v.show(MinAiView.ANSWER, "", "کولر روشن شد.");
+                } else {
+                    AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_POWER, 0);
+                    AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_WIND, 0);
+                    AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_OFF_1, 0);
+                    AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_OFF_2, 0);
+                    v.show(MinAiView.ANSWER, "", "کولر خاموش شد.");
+                }
+                break;
+            }
+            case "close_window": {
+                AdayoCanbus.closeDriverWindow();
+                v.show(MinAiView.ANSWER, "", "فرمان بستن شیشه راننده ارسال شد.");
+                break;
+            }
+            case "door_lock": {
+                boolean lock = "lock".equals(a.op) || a.value == 0;
+                AdayoCanbus.setDoorLock(lock);
+                v.show(MinAiView.ANSWER, "", lock ? "درها قفل شدند." : "قفل درها باز شد.");
+                break;
+            }
+            case "cam360_close": {
+                AdayoCanbus.setAvmOpen(this, false);
+                v.show(MinAiView.ANSWER, "", "دوربین ۳۶۰ بسته شد.");
+                break;
+            }
+            case "cam360_angle": {
+                int ang = (a.value >= 0 && a.value <= 5) ? a.value : 0;
+                AdayoCanbus.setAvmOpen(this, true);
+                AdayoCanbus.setAvmAngle(ang);
+                v.show(MinAiView.ANSWER, "", "زاویه دوربین ۳۶۰ تغییر کرد.");
+                break;
+            }
             case "open_app":
                 openApp(a.app);
                 break;
@@ -1296,7 +1333,7 @@ public final class BackGestureService extends AccessibilityService {
         if (temp == null && wind == null) { then.run(); return; }
         final boolean isTemp = temp != null;
         final int val = isTemp ? temp : wind;
-        v.show(MinAiView.THINKING, "", isTemp ? "Đang đặt điều hoà " + val + " độ…" : "Đang đặt gió mức " + val + "…");
+        v.show(MinAiView.THINKING, "", isTemp ? "در حال تنظیم دما روی " + val + " درجه…" : "در حال تنظیم باد روی سطح " + val + "…");
         ClimateControl.Result done = new ClimateControl.Result() {
             @Override public void done(boolean ok, String m) {
                 if (minAi != v) return;
@@ -1317,6 +1354,30 @@ public final class BackGestureService extends AccessibilityService {
             case "wifi": MinAiCommands.run(this, MinAiView.CMD_WIFI); break;
             case "phone": MainActivity.launchFirst(this, MainActivity.TARGETS[1]); break;
             case "settings": MainActivity.launchFirst(this, MainActivity.VENDOR_SETTINGS); break;
+            case "neshan":
+                if (!MainActivity.launchFirst(this, new String[]{"org.rajman.neshan.traffic.tehran.navigator"}))
+                    WebPanelActivity.open(this, "مسیریاب نشان", "https://neshan.org/");
+                break;
+            case "telewebion":
+                if (!MainActivity.launchFirst(this, new String[]{"ir.telewebion"}))
+                    WebPanelActivity.open(this, "تلوبیون", "https://telewebion.ir");
+                break;
+            case "cam360":
+                if (!AdayoCanbus.setAvmOpen(this, true))
+                    startActivity(new Intent(this, DvrActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            case "dvr":
+                startActivity(new Intent(this, DvrActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                break;
+            case "bluetooth":
+                MainActivity.launchFirst(this, new String[]{AdayoCanbus.PKG_BT});
+                break;
+            case "gallery":
+                MainActivity.launchFirst(this, new String[]{AdayoCanbus.PKG_GALLERY});
+                break;
+            case "radio":
+                MainActivity.launchFirst(this, new String[]{AdayoCanbus.PKG_RADIO});
+                break;
             default: break;
         }
     }

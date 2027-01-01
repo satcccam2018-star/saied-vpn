@@ -11,42 +11,42 @@ import android.content.Context;
  * 2026-11-27 (chủ xe duyệt các bộ mẫu): thêm 3 nhóm, mỗi nhóm một thẻ con trong Cài đặt → Giao diện.
  *  6..10  Theo màu xe — nền + màu nhấn tự đổi theo màu xe đang chọn (trắng / đen / đỏ).
  *  11..15 Không gian — ĐÃ GỠ 28/11 (chủ xe yêu cầu gỡ hình nền không gian): số 11..15 để trống cho các số khác khỏi lệch;
- *         máy đang lưu kiểu này thì dùng "Cực quang". Ảnh cũ: backup/src-0.29-truoc-go-khong-gian-*.tgz.
+ *         máy đang lưu kiểu này thì dùng "شفق قطبی". Ảnh cũ: backup/src-0.29-truoc-go-khong-gian-*.tgz.
  *  16..18 Pixel — nền, xe, khung ô và chữ kiểu game 8-bit (phông VT323, giấy phép OFL).
  * Bố cục (vị trí xe / nhạc / ô / khung YouTube, CarPlay) chọn riêng: xem Layouts.
  */
 final class HomeStyle {
     static final int HALVES = 0, CAR_AURORA = 1, CAR_STAGE = 2, CAR_DAY = 3, CAR_NEON = 4, CAR_MINIMAL = 5;
     static final int COLOR_FIRST = 6, SPACE_FIRST = 11, PIXEL_FIRST = 16;
-    static final int COLOR_MINIMAL = COLOR_FIRST + 3; // "Tối giản" theo màu xe: không viền kính
+    static final int COLOR_MINIMAL = COLOR_FIRST + 3; // "مینیمال" theo màu xe: không viền kính
     static final int COUNT = 19;
-    static final String[] NAMES = {"Hai nửa", "Cực quang", "Sân khấu", "Ban ngày", "Đêm neon", "Tối giản",
-            "Phòng trưng bày", "Kính nhuộm màu xe", "Hoàng hôn", "Tối giản", "Neon thành phố",
-            "Tinh vân Carina", "Bình minh quỹ đạo", "Trái Đất mọc", "Cực quang", "Trường sâu",
-            "Thành phố đêm", "Hoàng hôn retro", "Máy chơi game"};
+    static final String[] NAMES = {"دو نیمه", "شفق قطبی", "صحنه نور", "روز روشن", "شب نئونی", "مینیمال",
+            "نمایشگاه", "شیشه هم‌رنگ خودرو", "غروب آفتاب", "مینیمال", "نئون شهری",
+            "سحابی کارینا", "طلوع مداری", "طلوع زمین", "شفق قطبی", "میدان عمیق",
+            "پیکسل: شب شهر", "پیکسل: غروب رترو", "پیکسل: گیم‌بوی"};
     static final String[] NOTES = {
-            "Giao diện cũ, có nút sáng / tối",
-            "Kính tối, đồng hồ lớn",
-            "Vòng sáng quanh xe",
-            "Nền sáng, nhiệt độ lớn",
-            "Hồng tím, đèn pha sáng",
-            "Than chì, không thẻ kính",
-            "Đèn chiếu, sàn bóng",
-            "Kính nhuộm theo sơn xe",
-            "Trời chiều sau xe",
-            "Một màu, chữ to",
-            "Chân trời thành phố",
+            "چیدمان کلاسیک با دکمه شب و روز",
+            "شیشه تیره با ساعت بزرگ",
+            "حلقه نور دور خودرو",
+            "پس‌زمینه روشن با دمای بزرگ",
+            "بنفش و صورتی با نور چراغ",
+            "گرافیتی بدون قاب شیشه‌ای",
+            "نورپردازی استودیویی",
+            "شیشه هماهنگ با رنگ خودرو",
+            "آسمان غروب پشت خودرو",
+            "تک‌رنگ و ساده با فونت درشت",
+            "افق شبانه شهر",
             "Ảnh Hubble",
             "Ảnh từ trạm ISS",
             "Ảnh Apollo 17",
             "Ảnh từ trạm ISS",
             "Ảnh Hubble, ít rối mắt",
-            "Xe pixel, nhà 8-bit",
-            "Lưới đua xe thập niên 80",
-            "Bốn sắc xanh lục",
+            "خودرو و شهر ۸ بیتی",
+            "گرید مسابقه‌ای رترو",
+            "چهار طیف سبز کلاسیک",
     };
     /** Nhóm (thẻ con trong Cài đặt → Giao diện). */
-    static final String[] GROUPS = {"Cơ bản", "Theo màu xe", "Pixel"};
+    static final String[] GROUPS = {"پایه", "هم‌رنگ خودرو", "پیکسلی"};
     static final int[] GROUP_START = {0, COLOR_FIRST, PIXEL_FIRST}, GROUP_END = {COLOR_FIRST, SPACE_FIRST, COUNT};
     /** Số kiểu còn dùng (19 − 5 kiểu Không gian đã gỡ). */
     static final int SHOWN = COUNT - (PIXEL_FIRST - SPACE_FIRST);
@@ -73,7 +73,7 @@ final class HomeStyle {
         return 0;
     }
 
-    /** Kiểu mới (6..18): xe ở giữa, vẽ phần giữa như "Cực quang" + nền ảnh. */
+    /** Kiểu mới (6..18): xe ở giữa, vẽ phần giữa như "شفق قطبی" + nền ảnh. */
     static boolean isNew(int s) { return s >= COLOR_FIRST; }
     static boolean isPixel(int s) { return s >= PIXEL_FIRST && s < COUNT; }
     /** Bảng màu / nền đổi theo màu xe. */

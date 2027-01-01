@@ -32,7 +32,7 @@ final class VoiceKey {
         void onKeyPress(int keyCode);
     }
 
-    static final int KEYCODE_IVOKA = 130, ACTION_SHORT = 8192;
+    static final int KEYCODE_IVOKA = 130, KEYCODE_C40D = AdayoCanbus.KEYCODE_VOICE_C40D, ACTION_SHORT = 8192;
     private static final String SERVICE = "qg.key_manager";
     private static final String SERVICE_DESC = "com.qinggan.system.IKeyManagerService";
     private static final String CALLBACK_DESC = "com.qinggan.system.IKeyManagerCallback";
@@ -58,14 +58,14 @@ final class VoiceKey {
             data.enforceInterface(CALLBACK_DESC);
             KeyEvent e = data.readInt() != 0 ? KeyEvent.CREATOR.createFromParcel(data) : null;
             boolean paused = CarHomePause.isPaused(ctx);
-            boolean voice = e != null && e.getKeyCode() == KEYCODE_IVOKA;
+            boolean voice = e != null && (e.getKeyCode() == KEYCODE_IVOKA || e.getKeyCode() == KEYCODE_C40D);
             boolean consume = voice && !BuildConfig.LITE && !paused && screenOn()
                     && Features.on(Features.MINAI_KEY) // tắt công tắc MinAI bằng phím: trả phím về hãng (trước đây bị nuốt, không ai dùng)
                     && !CallWatchdog.inCall;           // đang có cuộc gọi: phím về app điện thoại của hãng // bản chia sẻ: phím giọng nói về hãng // tạm dừng: không giữ phím nào, để hãng xử lý như gốc
             // Chế độ điều khiển SmartTube (RemoteMode): giữ các phím vô lăng đang dùng làm remote, hãng không nhận.
             if (e != null && !paused && RemoteMode.consumes(e.getKeyCode())) consume = true;
             if (e != null) press(e);
-            if (voice && !paused && e.getAction() == ACTION_SHORT) {
+            if (voice && !paused && (e.getAction() == ACTION_SHORT || e.getAction() == KeyEvent.ACTION_UP || e.getAction() == AdayoCanbus.MCU_ACTION_SHORT)) {
                 Log.i(TAG, "phím giọng nói, " + (consume ? "giữ lại (màn hình bật)" : "cho đi qua (màn hình tắt)"));
                 fire();
             }

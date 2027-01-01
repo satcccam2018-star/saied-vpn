@@ -40,6 +40,9 @@
     <uses-permission android:name="android.permission.MANAGE_USB" />
     <uses-permission android:name="android.permission.READ_FRAME_BUFFER" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <!-- Gắn vào app CarPlay riêng (vn.carhome.carplay, cùng khoá ký): hiện CarPlay trong khung bên phải -->
     <!-- Khai báo luôn quyền nối CarPlay (cùng khoá ký với app CarPlay): cài CarPlay trước hay sau Car Home đều nối được -->
     <permission android:name="vn.carhome.carplay.permission.LINK" android:protectionLevel="signature" />
@@ -150,5 +153,11 @@
         </service>
         <!-- Nhắc việc của MinAI: AlarmManager gọi tới khi tới giờ (chỉ nội bộ Car Home). -->
         <receiver android:name=".Reminders$Receiver" android:exported="false" />
+            <activity android:name=".WebPanelActivity"
+            android:label="نشان / تلوبیون"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape" />
+        <activity
+            android:name=".DvrActivity" android:screenOrientation="landscape" android:exported="false" />
     </application>
 </manifest>

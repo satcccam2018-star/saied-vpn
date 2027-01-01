@@ -20,8 +20,8 @@ final class MinAiCommands {
     static boolean run(Context c, int cmd) {
         switch (cmd) {
             case MinAiView.CMD_YOUTUBE: return openRiutube(c);
-            case MinAiView.CMD_AC: return open(c, MainActivity.TARGETS[MainActivity.TILE_AC], "Điều hoà");
-            case MinAiView.CMD_MUSIC: return open(c, MainActivity.TARGETS[MainActivity.TILE_MUSIC], "Nhạc");
+            case MinAiView.CMD_AC: return AdayoCanbus.openAirActivity(c);
+            case MinAiView.CMD_MUSIC: return open(c, MainActivity.TARGETS[MainActivity.TILE_MUSIC], "موسیقی");
             case MinAiView.CMD_APPS:
                 c.startActivity(new Intent(c, AppListActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 return true;
@@ -40,7 +40,7 @@ final class MinAiCommands {
             case MinAiView.CMD_NEXT: {
                 MediaController mc = MainActivity.activeController(c);
                 if (mc == null) {
-                    Toast.makeText(c, "Không có nhạc hay video nào đang mở", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(c, "هیچ موسیقی یا ویدیویی در حال پخش نیست", Toast.LENGTH_SHORT).show();
                     return false;
                 }
                 MediaController.TransportControls tc = mc.getTransportControls();
@@ -183,7 +183,7 @@ final class MinAiCommands {
 
     private static boolean open(Context c, String[] pkgs, String name) {
         if (MainActivity.launchFirst(c, pkgs)) return true;
-        Toast.makeText(c, "Chưa có ứng dụng " + name, Toast.LENGTH_SHORT).show();
+        Toast.makeText(c, "برنامه " + name + " نصب نیست", Toast.LENGTH_SHORT).show();
         return false;
     }
 

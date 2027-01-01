@@ -34,8 +34,8 @@ final class MinAiView extends View {
     static final int CMD_YOUTUBE = 1, CMD_PLAY_PAUSE = 2, CMD_NEXT = 3, CMD_AC = 4, CMD_MUSIC = 5, CMD_WIFI = 6, CMD_APPS = 7,
             CMD_COOL_WEATHER = 8, CMD_PREV = 9;
     private static final int[] CHIP_CMD = {CMD_COOL_WEATHER, CMD_YOUTUBE, CMD_PLAY_PAUSE, CMD_NEXT, CMD_AC, CMD_MUSIC, CMD_WIFI, CMD_APPS};
-    private static final String[] CHIP_TEXT = {"Làm mát theo thời tiết", "Mở YouTube", "Phát / Tạm dừng", "Bài tiếp theo",
-            "Mở Điều hoà", "Mở Nhạc", "Wi-Fi", "Tất cả ứng dụng"};
+    private static final String[] CHIP_TEXT = {"خنک کردن خودکار", "باز کردن یوتیوب", "پخش / توقف", "آهنگ بعدی",
+            "باز کردن کولر", "پلیر موسیقی", "وای‌فای", "همه برنامه‌ها"};
 
     private static final float DW = 1920, DH = 720;
     private static final float OX = 430, OY = 315, R = 118;            // quả cầu
@@ -67,7 +67,7 @@ final class MinAiView extends View {
     private static final float[] BAR_SHAPE = {0.55f, 0.85f, 1f, 0.85f, 0.55f};
     private boolean demo; // chỉ để thử bằng ADB: giả lập giọng nói, không dùng micro
 
-    // Hỏi lại trước khi ra lệnh cho xe: hiện 2 nút "Đồng ý" / "Để sau" thay cho các lệnh nhanh.
+    // Hỏi lại trước khi ra lệnh cho xe: hiện 2 nút "تایید" / "بعداً" thay cho các lệnh nhanh.
     private Runnable confirmYes;
     private final RectF yesBtn = new RectF(TX, 432, TX + 230, 432 + 58), noBtn = new RectF(TX + 250, 432, TX + 450, 432 + 58);
 
@@ -110,7 +110,7 @@ final class MinAiView extends View {
     void listen() {
         if (mic.isRunning()) { mic.stop(); return; }
         if (!AppPerms.micReady(getContext())) {
-            show(OFFLINE, "", "Car Home chưa có quyền micro. Chạm quả cầu lần nữa để cho phép.");
+            show(OFFLINE, "", "برنامه دسترسی میکروفون ندارد. دوباره لمس کنید تا مجوز داده شود.");
             return;
         }
         demo = false;
@@ -119,14 +119,14 @@ final class MinAiView extends View {
             @Override public void onLevel(float level) { target = level; }
             @Override public void onDone(byte[] pcm, boolean heard) {
                 if (!heard) {
-                    show(OFFLINE, "", "Không nghe thấy giọng nói. Chạm quả cầu để thử lại.");
+                    show(OFFLINE, "", "صدایی شنیده نشد. دوباره لمس کنید.");
                     return;
                 }
                 float sec = pcm.length / (2f * VoiceCapture.RATE);
                 show(THINKING, "", "");
                 // Chưa có máy chủ: âm thanh không gửi đi đâu và bị bỏ.
-                final String msg = String.format(java.util.Locale.US, "Đã nghe xong %.1f giây. Phần hiểu lệnh sẽ "
-                        + "hoạt động khi máy chủ MinAI (Vbee + DeepSeek) sẵn sàng.", sec);
+                final String msg = String.format(java.util.Locale.US, "%.1f ثانیه صدا دریافت شد. "
+                        + "اتصال به سرور جیمی برقرار نشد.", sec);
                 postDelayed(new Runnable() { @Override public void run() { show(OFFLINE, "", msg); } }, 900);
             }
             @Override public void onError(String message) { show(OFFLINE, "", message + "."); }
@@ -271,11 +271,11 @@ final class MinAiView extends View {
     private void drawStatus(Canvas c) {
         String s, hint;
         switch (state) {
-            case LISTENING: s = "Đang nghe…"; hint = "Nói lệnh của bạn"; break;
-            case THINKING: s = "Đang xử lý…"; hint = ""; break;
-            case ANSWER: s = "MinAI"; hint = "Chạm quả cầu để hỏi tiếp"; break;
-            case OFFLINE: s = "Chưa kết nối máy chủ"; hint = "Các nút bên phải vẫn dùng được"; break;
-            default: s = "Chạm để nói"; hint = "hoặc bấm nút giọng nói trên vô lăng"; break;
+            case LISTENING: s = "در حال شنیدن…"; hint = "فرمان خود را بگویید"; break;
+            case THINKING: s = "در حال پردازش…"; hint = ""; break;
+            case ANSWER: s = "MinAI"; hint = "برای ادامه گفتگو لمس کنید"; break;
+            case OFFLINE: s = "عدم اتصال به سرور"; hint = "دکمه‌های سریع سمت راست فعال هستند"; break;
+            default: s = "برای صحبت لمس کنید"; hint = "یا دکمه فرمان صوتی روی فرمان را بزنید"; break;
         }
         text(c, s, OX, 568, 34, state == OFFLINE ? 0xFFFFB74D : t.title, Theme.regular(), Paint.Align.CENTER);
         if (!hint.isEmpty()) text(c, hint, OX, 612, 23, t.sub, Theme.regular(), Paint.Align.CENTER);
@@ -283,11 +283,11 @@ final class MinAiView extends View {
 
     private void drawRight(Canvas c) {
         if (you.isEmpty() && answer.isEmpty()) {
-            text(c, "Xin chào, tôi là MinAI", TX, 210, 54, t.title, Theme.light(), Paint.Align.LEFT);
-            text(c, "Bạn muốn làm gì?", TX, 268, 30, t.sub, Theme.regular(), Paint.Align.LEFT);
+            text(c, "سلام، دستیار صوتی جیمی آماده است", TX, 210, 54, t.title, Theme.light(), Paint.Align.LEFT);
+            text(c, "چه کاری انجام دهم؟", TX, 268, 30, t.sub, Theme.regular(), Paint.Align.LEFT);
         } else {
             if (!you.isEmpty()) {
-                text(c, "BẠN", TX, 150, 19, t.accent, Theme.medium(), Paint.Align.LEFT);
+                text(c, "شما", TX, 150, 19, t.accent, Theme.medium(), Paint.Align.LEFT);
                 tp.setTypeface(Theme.regular());
                 tp.setTextSize(32);
                 tp.setLetterSpacing(0);
@@ -312,12 +312,12 @@ final class MinAiView extends View {
             }
         }
         if (confirmYes != null) {
-            pill(c, yesBtn, pressed == -4 ? t.glassPressed : t.accent & 0xCCFFFFFF, "Đồng ý", t.light ? 0xFFFFFFFF : 0xFF0B1A26);
-            pill(c, noBtn, pressed == -5 ? t.glassPressed : t.glass, "Để sau", t.label);
+            pill(c, yesBtn, pressed == -4 ? t.glassPressed : t.accent & 0xCCFFFFFF, "تایید", t.light ? 0xFFFFFFFF : 0xFF0B1A26);
+            pill(c, noBtn, pressed == -5 ? t.glassPressed : t.glass, "بعداً", t.label);
             return;
         }
         // Nút lệnh nhanh
-        text(c, "LỆNH NHANH", TX, CHIP_Y - 20, 19, t.sub, Theme.medium(), Paint.Align.LEFT);
+        text(c, "فرمان‌های سریع", TX, CHIP_Y - 20, 19, t.sub, Theme.medium(), Paint.Align.LEFT);
         for (int i = 0; i < chips.length; i++) {
             RectF b = chips[i];
             p.setStyle(Paint.Style.FILL);
@@ -396,7 +396,7 @@ final class MinAiView extends View {
                 if (pr == -2) listener.onClose();
                 else if (pr == -3) listen();
                 else if (pr == -4) { Runnable yes = confirmYes; confirmYes = null; if (yes != null) yes.run(); }
-                else if (pr == -5) show(ANSWER, null, "Được, tôi không đổi gì.");
+                else if (pr == -5) show(ANSWER, null, "باشه، تغییری اعمال نشد.");
                 else listener.onCommand(CHIP_CMD[pr]);
                 return true;
             }

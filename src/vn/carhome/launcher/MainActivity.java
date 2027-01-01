@@ -28,12 +28,12 @@ import java.util.List;
 public final class MainActivity extends Activity implements HomeView.Listener {
     /** Mỗi ô thử lần lượt các gói; gói đầu tiên có trên máy sẽ được mở. Gói com.qinggan.* là app gốc của xe. */
     static final String[][] TARGETS = {
-            {"com.qinggan.app.vehicle"},                           // Điều hoà
-            {"com.qinggan.bluetoothphone", "com.android.dialer"},  // Điện thoại
-            {"com.qinggan.app.music", "com.android.music"},        // Nhạc
-            {},                                                    // MinAI (màn hình riêng)
-            {"org.smarttube.stable", "org.schabi.newpipe"},        // Video (SmartTube cài 2026-11-21)
-            {},                                                    // Cài đặt Car Home (màn hình riêng)
+            {AdayoCanbus.PKG_CANBUS, "com.android.car.hvac", "com.qinggan.app.vehicle"}, // کولر Adayo
+            {AdayoCanbus.PKG_BT, AdayoCanbus.PKG_DIALER, "com.android.dialer"},          // تماس / بلوتوث
+            {AdayoCanbus.PKG_MEDIA, "com.android.car.media", AdayoCanbus.PKG_RADIO, "com.android.music"}, // پلیر فلش و موسیقی
+            {},                                                                          // دستیار صوتی جیمی
+            {"org.smarttube.stable", "org.schabi.newpipe", "com.google.android.youtube"},// ویدیو / یوتیوب
+            {},                                                                          // تنظیمات
     };
     /** Ô 0 là "Bản đồ" từ 2026-11-23 (TARGETS[0] vẫn là app xe để MinAI "mở điều hoà"). */
     static final int TILE_MAP = 0;
@@ -42,7 +42,7 @@ public final class MainActivity extends Activity implements HomeView.Listener {
      * Cài đặt của xe. Từ 2026-11-23 ô "Cài đặt" mở Cài đặt Car Home (chủ xe yêu cầu; cài đặt xe vẫn vào được từ
      * bảng kéo xuống của hãng); MinAI "mở cài đặt" vẫn mở cài đặt của xe.
      */
-    static final String[] VENDOR_SETTINGS = {"com.qinggan.app.setting", "com.android.settings"};
+    static final String[] VENDOR_SETTINGS = {AdayoCanbus.PKG_SETTINGS, "com.android.car.settings", "com.android.settings"};
 
     /** Mở Car Home không chạy hiệu ứng các ô hiện dần (về bằng thẻ app: thẻ đã đủ chuyển động, đỡ tranh luồng vẽ). */
     static final String EXTRA_NO_INTRO = "vn.carhome.launcher.NO_INTRO";
@@ -99,7 +99,7 @@ public final class MainActivity extends Activity implements HomeView.Listener {
                 ytLastSnap = getSharedPreferences("carhome", MODE_PRIVATE).getInt(KEY_YT_SNAP, HomeView.SNAP_SMALL);
                 view.setYtSnap(ytLastSnap); // toàn màn hình không nhớ: mở lại thì về nấc thường
             }
-            HomeView.LABELS[TILE_MAP] = youtube ? "YouTube" : "Bản đồ";
+            HomeView.LABELS[TILE_MAP] = youtube ? "یوتیوب" : "نشان";
             HomeView.ICON[TILE_MAP] = youtube ? Icons.YOUTUBE : Icons.MAP;
         }
         // Thẻ dẫn đường: ngoài khung bản đồ, dải trên cùng cột giữa (trên đồng hồ lớn) — chủ xe chốt 2026-11-24.
@@ -642,6 +642,16 @@ public final class MainActivity extends Activity implements HomeView.Listener {
             CarPlayChoice.show(this, hasDiPlay, this::openCarPlay);
             return;
         }
+        if (i == 1) {
+            if (!launchExpanded(TARGETS[i], i)) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (RuntimeException e) {
+                    Toast.makeText(this, "برنامه تماس پیدا نشد", Toast.LENGTH_SHORT).show();
+                }
+            }
+            return;
+        }
         if (!launchExpanded(TARGETS[i], i)) {
             Toast.makeText(this, "Chưa có ứng dụng cho ô " + HomeView.LABELS[i] + ". Giữ lâu để xem tất cả ứng dụng.",
                     Toast.LENGTH_SHORT).show();
@@ -738,6 +748,14 @@ public final class MainActivity extends Activity implements HomeView.Listener {
         if (mediaCur != null && ZingLink.PKG.equals(mediaCur.getPackageName()) && ZingLink.openPlayer(this)) return;
         if (!launchExpanded(TARGETS[TILE_MUSIC], 10)) onTile(TILE_MUSIC);
     }
+
+    @Override public void onNeshan() { openNeshan(); }
+    @Override public void onTelewebion() { openTelewebion(); }
+    @Override public void onCam360() { openCam360(); }
+    @Override public void onDvr() { openDvr(); }
+    @Override public void onBluetooth() { openBluetooth(); }
+    @Override public void onWifiQuick() { MinAiCommands.run(this, MinAiView.CMD_WIFI); }
+    @Override public void onGallery() { openGallery(); }
 
     @Override public void onAllApps() {
         startActivity(new Intent(this, AppListActivity.class), fromRect(15));
@@ -1125,5 +1143,61 @@ public final class MainActivity extends Activity implements HomeView.Listener {
         } catch (RuntimeException e) {
             return null; // chưa được cấp quyền đọc phiên phát nhạc
         }
+    }
+
+    /** باز کردن مسیریاب نشان (اپ اصلی یا نسخه تمام‌صفحه وب https://neshan.org/) */
+    void openNeshan() {
+        if (!launchFirst(this, new String[]{"org.rajman.neshan.traffic.tehran.navigator"})) {
+            WebPanelActivity.open(this, "مسیریاب نشان", "https://neshan.org/");
+        }
+    }
+
+    /** باز کردن تلوبیون (اپ اصلی یا نسخه تمام‌صفحه وب https://telewebion.ir) */
+    void openTelewebion() {
+        if (!launchFirst(this, new String[]{"ir.telewebion"})) {
+            WebPanelActivity.open(this, "تلوبیون", "https://telewebion.ir");
+        }
+    }
+
+    /** باز کردن دوربین ۳۶۰ درجه فابریک (mode 503, func 402=1) یا نمایش زنده Camera 5 */
+    void openCam360() {
+        if (!AdayoCanbus.setAvmOpen(this, true)) {
+            openDvr();
+        }
+    }
+
+    /** باز کردن بلوتوث و تماس فابریک */
+    void openBluetooth() {
+        if (!launchFirst(this, new String[]{AdayoCanbus.PKG_BT})) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                Toast.makeText(this, "تنظیمات بلوتوث باز نشد", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    /** باز کردن آلبوم و گالری فابریک */
+    void openGallery() {
+        if (!launchFirst(this, new String[]{AdayoCanbus.PKG_GALLERY, AdayoCanbus.PKG_MEDIA})) {
+            Toast.makeText(this, "برنامه آلبوم یافت نشد", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** باز کردن یوتیوب با فالبک هوشمند (riutube / SmartTube / YouTube / وب) */
+    void openYouTubeSmart() {
+        String[] pkgs = {"vn.carhome.youtube", "org.smarttube.stable", "com.google.android.youtube", "org.schabi.newpipe"};
+        if (!launchFirst(this, pkgs)) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://m.youtube.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException e) {
+                Toast.makeText(this, "اپلیکیشن یوتیوب پیدا نشد", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    /** باز کردن دوربین ثبت وقایع / مدیریت دوربین‌ها و فلش USB */
+    void openDvr() {
+        startActivity(new Intent(this, DvrActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 }

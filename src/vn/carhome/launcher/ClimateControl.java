@@ -40,12 +40,20 @@ final class ClimateControl {
     /** Đặt nhiệt độ (17–31 °C). Điều hoà phải đang bật. */
     void setTemperature(int target, Result cb) {
         target = Math.max(MIN_TEMP, Math.min(MAX_TEMP, target));
+        if (AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_TEMP, target)) {
+            cb.done(true, "دمای کولر روی " + target + " درجه تنظیم شد.");
+            return;
+        }
         run(true, target, cb);
     }
 
     /** Đặt mức gió (1–8). */
     void setWind(int target, Result cb) {
         target = Math.max(MIN_WIND, Math.min(MAX_WIND, target));
+        if (AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_WIND, target)) {
+            cb.done(true, "سرعت باد روی سطح " + target + " تنظیم شد.");
+            return;
+        }
         run(false, target, cb);
     }
 
@@ -54,50 +62,54 @@ final class ClimateControl {
      * trong app Điều hoà (tối đa 3 lần — nút có thể đi qua cả chế độ tự động), mỗi lần đọc lại để kiểm.
      */
     void setCirculation(final boolean inner, final Result cb) {
-        if (busy) { cb.done(false, "Đang chỉnh điều hoà, chờ chút."); return; }
+        if (AdayoCanbus.sendCommand(AdayoCanbus.MODE_HVAC, AdayoCanbus.FUNC_AC_LOOP, inner ? 2 : 1)) {
+            cb.done(true, inner ? "گردش هوا روی حالت داخلی تنظیم شد." : "گردش هوا روی هوای بیرون تنظیم شد.");
+            return;
+        }
+        if (busy) { cb.done(false, "در حال تنظیم کولر هستم، لحظه‌ای صبر کن."); return; }
         final int want = inner ? CarInfo.CIRC_INNER : CarInfo.CIRC_OUTER;
-        final String name = inner ? "lấy gió trong" : "lấy gió ngoài";
+        final String name = inner ? "هوای داخلی" : "هوای بیرون";
         CarInfo.Air air = CarInfo.air();
-        if (air == null) { cb.done(false, "Không đọc được trạng thái điều hoà của xe."); return; }
-        if (air.circulation == want) { cb.done(true, "Điều hoà đang " + name + " rồi."); return; }
+        if (air == null) { cb.done(false, "وضعیت کولر خودرو خوانده نشد."); return; }
+        if (air.circulation == want) { cb.done(true, "کولر از قبل روی " + name + " تنظیم است."); return; }
         busy = true;
-        if (!MainActivity.launchFirst(svc, new String[]{PKG})) { finish(false, "Không mở được app Điều hoà.", cb); return; }
+        if (!MainActivity.launchFirst(svc, new String[]{PKG})) { finish(false, "صفحه کولر باز نشد.", cb); return; }
         waitForButtons(SystemClock_now(), new Runnable() {
             @Override public void run() { loopPress(want, name, 3, cb); }
         }, cb);
     }
 
     private void loopPress(final int want, final String name, final int left, final Result cb) {
-        if (find(LOOP) == null) { finish(false, "App Điều hoà không có nút lấy gió.", cb); return; }
+        if (find(LOOP) == null) { finish(false, "دکمه گردش هوا در صفحه کولر پیدا نشد.", cb); return; }
         click(LOOP);
         h.postDelayed(new Runnable() {
             @Override public void run() {
                 CarInfo.Air b = CarInfo.air();
                 int now = b == null ? -1 : b.circulation;
                 Log.i(TAG, "lấy gió: " + now + " (muốn " + want + ")");
-                if (now == want) finish(true, "Đã chuyển sang " + name + ".", cb);
+                if (now == want) finish(true, "گردش هوا تغییر کرد به " + name + ".", cb);
                 else if (left > 1) loopPress(want, name, left - 1, cb);
-                else finish(false, "Chưa chuyển được sang " + name + ".", cb);
+                else finish(false, "تغییر گردش هوا انجام نشد: " + name + ".", cb);
             }
         }, 900);
     }
 
     private void run(final boolean temp, final int target, final Result cb) {
-        if (busy) { cb.done(false, "Đang chỉnh điều hoà, chờ chút."); return; }
+        if (busy) { cb.done(false, "در حال تنظیم کولر هستم، لحظه‌ای صبر کنید."); return; }
         Boolean acc = CarInfo.accOn();
-        if (acc != null && !acc) { cb.done(false, "Xe chưa nổ máy nên chưa chỉnh được điều hoà."); return; }
+        if (acc != null && !acc) { cb.done(false, "خودرو روشن نیست؛ ابتدا سوئیچ یا موتور را روشن کنید."); return; }
         CarInfo.Air air = CarInfo.air();
-        if (air == null) { cb.done(false, "Không đọc được trạng thái điều hoà của xe."); return; }
+        if (air == null) { cb.done(false, "وضعیت کولر خودرو خوانده نشد."); return; }
         busy = true;
-        if (!MainActivity.launchFirst(svc, new String[]{PKG})) { finish(false, "Không mở được app Điều hoà.", cb); return; }
+        if (!MainActivity.launchFirst(svc, new String[]{PKG})) { finish(false, "صفحه کولر باز نشد.", cb); return; }
         waitForButtons(SystemClock_now(), new Runnable() {
             @Override public void run() {
                 CarInfo.Air a = CarInfo.air();
-                if (a == null) { finish(false, "Không đọc được trạng thái điều hoà.", cb); return; }
+                if (a == null) { finish(false, "وضعیت کولر خوانده نشد.", cb); return; }
                 if (!a.power) {
                     // Thử trên xe 2026-11-22: khi điều hoà tắt (hoặc mới bật màn hình, chưa nổ máy), app của hãng khoá
                     // các nút ▲▼, nên không bật được bằng ▲ gió. Chưa thử nút AUTO, nên chỉ báo cho người dùng.
-                    finish(false, "Điều hoà đang tắt. Bạn nổ máy và bật điều hoà trước rồi nói lại nhé.", cb);
+                    finish(false, "کولر خاموش است؛ ابتدا کولر را روشن کنید.", cb);
                     return;
                 }
                 steps(temp, target, a, cb);
@@ -107,19 +119,19 @@ final class ClimateControl {
 
     private void steps(final boolean temp, final int target, CarInfo.Air a, final Result cb) {
         int cur = temp ? Math.round(a.temperature) : a.windSpeed;
-        if (temp && (cur < 16 || cur > 32)) { finish(false, "Nhiệt độ đọc được không hợp lệ (" + cur + ").", cb); return; }
+        if (temp && (cur < 16 || cur > 32)) { finish(false, "دمای خوانده‌شده نامعتبر است (" + cur + ").", cb); return; }
         final int n = Math.abs(target - cur);
         final String id = temp ? (target > cur ? TEMP_UP : TEMP_DOWN) : (target > cur ? WIND_UP : WIND_DOWN);
         Log.i(TAG, (temp ? "nhiệt độ " : "gió ") + cur + " → " + target + " (" + n + " lần bấm)");
-        if (n > 16) { finish(false, "Chênh lệch quá lớn, tôi không chỉnh.", cb); return; }
+        if (n > 16) { finish(false, "اختلاف دما بیش از حد مجاز است.", cb); return; }
         pressN(id, n, new Runnable() {
             @Override public void run() {
                 h.postDelayed(new Runnable() {
                     @Override public void run() {
                         CarInfo.Air b = CarInfo.air();
                         int now = b == null ? -1 : temp ? Math.round(b.temperature) : b.windSpeed;
-                        if (now == target) finish(true, temp ? "Đã đặt điều hoà " + target + " độ." : "Đã đặt gió mức " + target + ".", cb);
-                        else finish(false, "Xe đang ở " + (temp ? now + " độ" : "mức gió " + now) + ", chưa đúng " + target + ".", cb);
+                        if (now == target) finish(true, temp ? "باشه، دما روی " + target + " درجه تنظیم شد." : "سرعت باد روی سطح " + target + ".", cb);
+                        else finish(false, "وضعیت فعلی کولر روی " + (temp ? now + " درجه" : "سطح باد " + now) + " است (هدف: " + target + ".", cb);
                     }
                 }, 800);
             }
@@ -144,7 +156,7 @@ final class ClimateControl {
     private void waitForButtons(final long start, final Runnable ready, final Result cb) {
         if (find(TEMP_UP) != null) { h.postDelayed(ready, 300); return; }
         if (android.os.SystemClock.uptimeMillis() - start > OPEN_TIMEOUT_MS) {
-            finish(false, "App Điều hoà không hiện nút chỉnh.", cb);
+            finish(false, "دکمه‌های تنظیم کولر نمایش داده نشدند.", cb);
             return;
         }
         h.postDelayed(new Runnable() { @Override public void run() { waitForButtons(start, ready, cb); } }, 200);
