@@ -184,7 +184,7 @@ public final class SettingsActivity extends Activity {
             handler.removeCallbacks(logTick);
             if (page == PG_LOG || page == PG_AUTO) handler.post(logTick); // trạng thái / đếm ngược
             if (page == PG_DONATE) {
-                if (qr == null) try { qr = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.ung_ho_qr); } catch (Throwable e) { qr = null; }
+                if (qr == null) try { qr = null; } catch (Throwable e) { qr = null; }
             } else if (qr != null) { qr.recycle(); qr = null; }
         }
 

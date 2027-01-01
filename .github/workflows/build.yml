@@ -36,7 +36,6 @@ jobs:
            curl -fsSL "https://raw.githubusercontent.com/LineageOS/android_build/lineage-21.0/target/product/security/platform.x509.pem" -o keys/platform.x509.pem)
           test -s keys/platform.pk8 && test -s keys/platform.x509.pem
           "$BT/apksigner" sign --key keys/platform.pk8 --cert keys/platform.x509.pem --out CarHome.apk aligned.apk
-          echo "=== CERT VERIFY ==="
           "$BT/apksigner" verify --print-certs CarHome.apk
       - uses: actions/upload-artifact@v4
         with: { name: CarHome-APK, path: CarHome.apk }

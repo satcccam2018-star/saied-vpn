@@ -588,7 +588,7 @@ final class HomeView extends View {
     // 0..5 = ô, 10 = thẻ nhạc, 11/12/13 = trước/phát/sau, 14 = nút sáng/tối, 15 = nút Ứng dụng
     private int pressed = NONE;
     private static final int P_CENTER = 9; // phần giữa (xe, đồng hồ): chỉ để hiện dần, không bấm được
-    private static final int NONE = -1, P_CARD = 10, P_PREV = 11, P_PLAY = 12, P_NEXT = 13, P_THEME = 14, P_APPS = 15, P_NESHAN = 16, P_TELEWEBION = 17, P_CAM360 = 18, P_DVR = 19, P_BT = 20, P_WIFI = 21, P_LANG = -18, P_GALLERY = 22;
+    private static final int NONE = -1, P_CARD = 10, P_PREV = 11, P_PLAY = 12, P_NEXT = 13, P_THEME = 14, P_APPS = 15, P_NESHAN = 16, P_TELEWEBION = 17, P_CAM360 = 18, P_DVR = 19, P_BT = 20, P_WIFI = 21, P_LANG = 23, P_GALLERY = 22;
     private boolean longFired;
     private float downX, downY;
     private final Runnable longPress = new Runnable() {
