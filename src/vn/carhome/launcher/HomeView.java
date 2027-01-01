@@ -858,7 +858,7 @@ final class HomeView extends View {
     }
 
     private static final int[] TOP_PIDS = {P_NESHAN, P_TELEWEBION, P_CAM360, P_DVR, P_BT, P_WIFI, P_GALLERY};
-    private boolean isEn() { return UiLang.isEn(getContext()); }
+    private boolean isEn() { return UiLang.isEnglish(getContext()); }
     private String lbl(int i) {
         String[] en = {"YouTube", "Phone", "Music", "Jimmy", "CarPlay", "Settings"};
         return isEn() && i >= 0 && i < en.length ? en[i] : LABELS[i];
@@ -2153,7 +2153,7 @@ final class HomeView extends View {
                     drawAppsButton(c);
                     if (fx) c.restore();
                     addHit(P_APPS, AX - 10, AY - 14, AX + AW + 10, AY + AH + 14);
-                    { float cx = AX + AW + 12; for (int i = 0; i < TOP_PIDS.length; i++) { float w = TOP_W[i]; if (cx + w > DW - 24) break; addHit(TOP_PIDS[i], cx, AY - 14, cx + w, AY + AH + 14); cx += w + 10; } }
+                    { float cx = AX + AW + 12; for (int i = 0; i < TOP_PIDS.length; i++) { float tw = TOP_W[i]; if (cx + tw > DW - 24) break; addHit(TOP_PIDS[i], cx, AY - 14, cx + tw, AY + AH + 14); cx += tw + 10; } }
                     break;
                 case Layouts.PANEL:
                     if (el(E_PANEL, x, y, x + w, y + h)) glassAt(c, x, y, w, h, 30, false);
