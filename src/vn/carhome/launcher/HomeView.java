@@ -52,7 +52,7 @@ final class HomeView extends View {
     // Hình học (toạ độ thiết kế, cao 720). Bề rộng thiết kế là 1776 khi cột trái của hãng hiện; khi Car Home
     // chạy toàn màn hình (cột trái ẩn) thì rộng 1920 và phần dư được chia cho thẻ nhạc (1/2) và 3 ô (1/6 mỗi ô).
     static final float MX = 60, MY = 110, MH = 550;
-    private float mediaH() { return style == HomeStyle.HALVES ? MH : 300f; }                     // thẻ nhạc
+    private float mediaH() { return 276f; }                     // thẻ nhạc
     private static final float CARD_GAP = 48;
     private float TY = 110, TH = 265, GAP = 20;                          // lưới ô (đổi theo kiểu màn hình)
     private int cols = 3;
@@ -73,37 +73,16 @@ final class HomeView extends View {
         dw = w;
         lastWide = w;
         float extra = Math.max(0, w - DW);
-        if (style == HomeStyle.HALVES) {
-            cols = 3; TY = 110; TH = 265; GAP = 20;
-            MW = 800 + extra / 2;
-            TW = 256 + extra / 6;
-            TX = MX + MW + CARD_GAP;
-            PLAY_X = MX + MW / 2;
-            CTRL_Y = 580; playR = 56;
-            THEME_X = MX + MW - 58;
-            coverX = MX + 40; coverY = MY + 40; coverS = 230;
-            textX = MX + 310; srcY = MY + 112; titleY = MY + 172; artistY = MY + 222; titleSize = TITLE_SIZE;
-            titleW = TITLE_W + extra / 2;
-            barX = MX + 40; barW = MW - 80; barY = MY + 336;
-        } else if (style == HomeStyle.CAR_MINIMAL) { // không thẻ: nhạc là chữ lớn, ứng dụng là hàng biểu tượng + tên
-            MW = 520; cols = 2; TY = 140; TH = 140; GAP = 20; TW = 250;
-            TX = w - 60 - (2 * TW + GAP);
-            coverX = MX; coverY = 150; coverS = 150;
-            textX = MX; srcY = 342; titleY = 400; artistY = 442; titleSize = 44; titleW = 500;
-            barX = MX; barW = 500; barY = 478;
-            CTRL_Y = 580; playR = 42;
-            PLAY_X = MX + 135;
-        } else { // پوسته جدید: پلیر جمع‌وجور چپ، خودرو + سرعت‌سنج واقعی وسط، ۶ دکمه افقی باریک در پایین
-            MW = 470; cols = 6; TY = 626; TH = 68; GAP = 14;
-            TW = (w - 120 - 5 * GAP) / 6f;
-            TX = 60;
-            coverX = MX + 20; coverY = MY + 22; coverS = 104;
-            textX = MX + 142; srcY = MY + 50; titleY = MY + 90; artistY = MY + 124; titleSize = 28;
-            titleW = MW - 160;
-            barX = MX + 20; barW = MW - 40; barY = MY + 158;
-            CTRL_Y = MY + 238; playR = 36;
-            PLAY_X = MX + MW / 2;
-        }
+        // پوسته یکپارچه و جمع‌وجور بایک U5 Plus برای همه استایل‌ها (بدون کاشی بزرگ و بدون هم‌پوشانی)
+        MW = 460; cols = 6; TY = 616; TH = 68; GAP = 14;
+        TW = (w - 120 - 5 * GAP) / 6f;
+        TX = 60;
+        coverX = MX + 20; coverY = MY + 20; coverS = 100;
+        textX = MX + 138; srcY = MY + 48; titleY = MY + 86; artistY = MY + 118; titleSize = 26;
+        titleW = MW - 156;
+        barX = MX + 20; barW = MW - 40; barY = MY + 146;
+        CTRL_Y = MY + 220; playR = 34;
+        PLAY_X = MX + MW / 2;
         if (BuildConfig.LITE) { // 4 ô 2×2 chiếm đúng vùng của 6 ô cũ
             if (cols == 3) { TW = (3 * TW + GAP) / 2; cols = 2; } else TH = (3 * TH + GAP) / 2;
         }
@@ -377,7 +356,7 @@ final class HomeView extends View {
 
     /** Mép phải của cột giữa (đồng hồ lớn, thanh nhạc, thẻ dẫn đường): dừng trước khung CarPlay / bản đồ bên phải. */
     private float centerRight() {
-        if (!carPlayMode) return TX;
+        if (!carPlayMode) return dw - 360f;
         RectF d = new RectF();
         if (carPlayLeft()) {
             if (!mapMode) return TX;
@@ -588,7 +567,7 @@ final class HomeView extends View {
     // 0..5 = ô, 10 = thẻ nhạc, 11/12/13 = trước/phát/sau, 14 = nút sáng/tối, 15 = nút Ứng dụng
     private int pressed = NONE;
     private static final int P_CENTER = 9; // phần giữa (xe, đồng hồ): chỉ để hiện dần, không bấm được
-    private static final int NONE = -1, P_CARD = 10, P_PREV = 11, P_PLAY = 12, P_NEXT = 13, P_THEME = 14, P_APPS = 15, P_NESHAN = 16, P_TELEWEBION = 17, P_CAM360 = 18, P_DVR = 19, P_BT = 20, P_WIFI = 21, P_LANG = 23, P_GALLERY = 22;
+    private static final int NONE = -1, P_CARD = 10, P_PREV = 11, P_PLAY = 12, P_NEXT = 13, P_THEME = 14, P_APPS = 15, P_NESHAN = 16, P_TELEWEBION = 17, P_CAM360 = 18, P_DVR = 19, P_BT = 20, P_WIFI = 21, P_LANG = 23, P_GALLERY = 22, P_DOOR_LOCK = 24, P_CLOSE_WIN = 25;
     private boolean longFired;
     private float downX, downY;
     private final Runnable longPress = new Runnable() {
@@ -818,6 +797,16 @@ final class HomeView extends View {
             if (fx) c.restore();
         }
         if (carPlayMode && only == ALL) drawCarPlayBacking(c);
+        float rrx = dw - 350f, rrw = 290f;
+        if (x >= rrx + 20f && x < rrx + rrw - 20f) {
+            if (y >= 452f && y < 500f) return P_DVR;
+            if (y >= 514f && y < 562f) return 3;
+        }
+        float lbw = (MW - 52f) / 2f;
+        if (y >= 524f && y < 568f) {
+            if (x >= MX + 20f && x < MX + 20f + lbw) return P_DOOR_LOCK;
+            if (x >= MX + 32f + lbw && x < MX + 32f + 2 * lbw) return P_CLOSE_WIN;
+        }
         for (int i = 0; i < 6 && tilesShown(); i++) {
             if (hiddenTile(i)) continue;
             if (!el(E_TILE + i, tileX(i), tileY(i), tileX(i) + TW, tileY(i) + TH)) continue;
@@ -834,7 +823,7 @@ final class HomeView extends View {
             if (fx) c.restore();
         }
         if (style != HomeStyle.HALVES && !centerShown()) clockLeft = clockMidY = Float.NaN;
-        if (style != HomeStyle.HALVES && centerShown()) {
+        if (centerShown()) {
             float cl = centerLeft(), cr = centerRight();
             fx = beginFx(c, P_CENTER, 1, cl, 60, cr - cl, 640, now);
             drawCenter(c);
@@ -869,7 +858,7 @@ final class HomeView extends View {
 
     private void drawAppsButton(Canvas c) {
         if (!el(E_APPS, AX, AY, AX + AW, AY + AH)) return;
-        if (style != HomeStyle.CAR_MINIMAL) glass(c, 7, AX, AY, AW, AH, AH / 2, pressed == P_APPS);
+        glass(c, 7, AX, AY, AW, AH, AH / 2, pressed == P_APPS);
         else if (pressed == P_APPS) fillRound(c, AX, AY, AW, AH, AH / 2, 0x1FFFFFFF);
         Icons.draw(c, scale, Icons.APPS, AX + 40, AY + AH / 2, 32, theme.icon, 1.6f, paint);
         label(c, isEn() ? "All Apps" : "همه برنامه‌ها", AX + 70, AY + AH / 2 + 9, 24, theme.label, regular, Paint.Align.LEFT, 0, AW - 84);
@@ -877,7 +866,7 @@ final class HomeView extends View {
         for (int i = 0; i < TOP_PIDS.length; i++) {
             float w = TOP_W[i];
             if (cx + w > DW - 24) break;
-            if (style != HomeStyle.CAR_MINIMAL) glass(c, 7, cx, AY, w, AH, AH / 2, pressed == TOP_PIDS[i]);
+            glass(c, 7, cx, AY, w, AH, AH / 2, pressed == TOP_PIDS[i]);
             else if (pressed == TOP_PIDS[i]) fillRound(c, cx, AY, w, AH, AH / 2, 0x1FFFFFFF);
             int col = (TOP_PIDS[i] == P_NESHAN || TOP_PIDS[i] == P_CAM360) ? theme.accent : theme.title;
             label(c, isEn() ? TOP_LABELS_EN[i] : TOP_LABELS[i], cx + w / 2, AY + AH / 2 + 8, 21, col, medium, Paint.Align.CENTER, 0, w - 16);
@@ -929,7 +918,7 @@ final class HomeView extends View {
 
     private void drawMedia(Canvas c) {
         Theme t = theme;
-        boolean min = style == HomeStyle.CAR_MINIMAL;
+        boolean min = false;
         float mdx = cardRight() ? TX - MX : 0; // vẽ trong khung đã dời sang cột phải
         if (!el(E_MUSIC, MX + mdx - (min ? 16 : 0), MY, MX + mdx + MW + (min ? 16 : 0), MY + MH)) return;
         if (!min) glass(c, 6, MX, MY, MW, mediaH(), 28, pressed == P_CARD);
@@ -1074,7 +1063,7 @@ final class HomeView extends View {
     private void drawTile(Canvas c, int i) {
         float x = tileX(i), y = tileY(i);
         int ic = i == 3 ? theme.accent : theme.icon;
-        if (style == HomeStyle.CAR_MINIMAL) { // hàng: biểu tượng trái, tên phải, nền rất nhạt
+        if (false) { // unified sleek horizontal dock
             fillRound(c, x, y, TW, TH, 26, pressed == i ? 0x24FFFFFF : 0x0BFFFFFF);
             Icons.draw(c, scale, ICON[i], x + 52, y + TH / 2, 46, ic, 1.5f, paint);
             label(c, lbl(i), x + 92, y + TH / 2 + 9, 25, theme.label, regular, Paint.Align.LEFT, 0, TW - 104);
@@ -1677,23 +1666,45 @@ final class HomeView extends View {
 
     private String outsideText() { return outside == CarInfo.UNKNOWN ? null : "بیرون " + outside + "°"; }
 
-    private void drawSpeedBadge(Canvas c, float cx, float y) {
-        float bw = 240, bh = 210;
-        glass(c, 7, cx - bw / 2f, y, bw, bh, 28, false);
-        float gx = cx, gy = y + 114, gr = 76;
+    private void drawSpeedBadge(Canvas c, float unusedCx, float unusedY) {
+        // ستون راست: سرعت‌سنج قوسی واقعی (بالا) + کارت ۸ دوربین و جیمی (پایین)
+        float rx = dw - 350f, rw = 290f, rcx = rx + rw / 2f;
+        glass(c, 7, rx, 108f, rw, 232f, 28, false);
+        float gy = 228f, gr = 78f;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(10f);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setColor(theme.track);
-        r.set(gx - gr, gy - gr, gx + gr, gy + gr);
+        r.set(rcx - gr, gy - gr, rcx + gr, gy + gr);
         c.drawArc(r, 140, 260, false, paint);
         float sweep = Math.min(1f, liveSpeedKmh / 180f) * 260f;
         paint.setColor(theme.accent);
         if (sweep > 1f) c.drawArc(r, 140, sweep, false, paint);
         paint.setStyle(Paint.Style.FILL);
-        label(c, String.valueOf(liveSpeedKmh), gx, gy + 18, 58, theme.title, medium, Paint.Align.CENTER, 0, 130);
-        label(c, "km/h", gx, gy + 44, 17, theme.sub, regular, Paint.Align.CENTER, 0, 80);
-        label(c, isEn() ? "● USB Auto Rec" : "● ضبط خودکار فلش", gx, y + bh - 18, 15, 0xFF34D399, medium, Paint.Align.CENTER, 0, bw - 20);
+        label(c, isEn() ? "LIVE SPEED" : "سرعت واقعی", rcx, 138f, 15, theme.sub, medium, Paint.Align.CENTER, 0, 180);
+        label(c, String.valueOf(liveSpeedKmh), rcx, gy + 18, 60, theme.title, medium, Paint.Align.CENTER, 0, 130);
+        label(c, "km/h", rcx, gy + 44, 17, theme.accent, medium, Paint.Align.CENTER, 0, 80);
+
+        // کارت دوربین ضبط (۸ نما) و دستیار صوتی در ستون راست پایین
+        glass(c, 7, rx, 358f, rw, 226f, 26, false);
+        label(c, isEn() ? "DVR Recorder (8 Cams)" : "دوربین ضبط (۸ دوربین)", rcx, 396f, 18, theme.accent, medium, Paint.Align.CENTER, 0, rw - 24);
+        label(c, isEn() ? "● Auto USB Rec ON" : "● ضبط خودکار روی فلش فعال", rcx, 428f, 15, 0xFF34D399, medium, Paint.Align.CENTER, 0, rw - 24);
+        fillRound(c, rx + 20f, 452f, rw - 40f, 48f, 16, pressed == P_DVR ? 0x55EF4444 : 0x38EF4444);
+        label(c, isEn() ? "Open 8 Cameras" : "پنجره ۸ دوربین", rcx, 483f, 17, theme.title, medium, Paint.Align.CENTER, 0, rw - 48);
+        fillRound(c, rx + 20f, 514f, rw - 40f, 48f, 16, pressed == 3 ? 0x447FE3FF : 0x287FE3FF);
+        label(c, isEn() ? "Jimmy Voice AI" : "دستیار صوتی جیمی ✦", rcx, 545f, 17, theme.title, medium, Paint.Align.CENTER, 0, rw - 48);
+
+        // کارت کنترل سریع خودرو زیر پلیر (ستون چپ پایین)
+        float lx = MX, lw = MW;
+        glass(c, 7, lx, 400f, lw, 184f, 26, false);
+        label(c, isEn() ? "Vehicle Quick Control" : "کنترل سریع خودرو", lx + lw / 2f, 434f, 17, theme.accent, medium, Paint.Align.CENTER, 0, lw - 30);
+        label(c, isEn() ? "Driver Window: Auto on Off ✓" : "شیشه راننده: خودکار هنگام خاموشی ✓", lx + lw / 2f, 466f, 15, theme.title, regular, Paint.Align.CENTER, 0, lw - 30);
+        label(c, isEn() ? "● USB Auto Loop Recording Active" : "● ضبط خودکار روی فلش USB فعال است", lx + lw / 2f, 496f, 15, 0xFF34D399, medium, Paint.Align.CENTER, 0, lw - 30);
+        float bw = (lw - 52f) / 2f;
+        fillRound(c, lx + 20f, 524f, bw, 44f, 14, pressed == P_DOOR_LOCK ? 0x33FFFFFF : 0x1AFFFFFF);
+        label(c, isEn() ? "Lock Doors" : "قفل درها", lx + 20f + bw / 2f, 552f, 16, theme.title, medium, Paint.Align.CENTER, 0, bw - 12);
+        fillRound(c, lx + 32f + bw, 524f, bw, 44f, 14, pressed == P_CLOSE_WIN ? 0x447FE3FF : 0x2A7FE3FF);
+        label(c, isEn() ? "Close Window" : "بستن شیشه", lx + 32f + bw + bw / 2f, 552f, 16, theme.title, medium, Paint.Align.CENTER, 0, bw - 12);
     }
 
     private void drawCenter(Canvas c) {

@@ -262,7 +262,7 @@ public final class BackGestureService extends AccessibilityService {
             }
 
             @Override public void onKeyPress(int keyCode) {
-                if (keyCode == VoiceKey.KEYCODE_IVOKA) {
+                if (keyCode == VoiceKey.KEYCODE_IVOKA || keyCode == VoiceKey.KEYCODE_C40D) {
                     prevVoicePress = lastVoicePress;
                     lastVoicePress = android.os.SystemClock.uptimeMillis();
                 }

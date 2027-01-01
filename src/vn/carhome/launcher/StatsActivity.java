@@ -162,7 +162,7 @@ public final class StatsActivity extends Activity {
         private static String hm(Calendar c) { return c.get(Calendar.HOUR_OF_DAY) + ":" + String.format(Locale.US, "%02d", c.get(Calendar.MINUTE)); }
         private static String dow(Calendar c) { int d = c.get(Calendar.DAY_OF_WEEK); return d == Calendar.SUNDAY ? "CN" : "T" + d; }
         private static String dowLong(Calendar c) {
-            String[] n = {"Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
+            String[] n = {"یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه"};
             return n[c.get(Calendar.DAY_OF_WEEK) - 1];
         }
 

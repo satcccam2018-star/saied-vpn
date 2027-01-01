@@ -622,6 +622,18 @@ public final class MainActivity extends Activity implements HomeView.Listener {
         super.onDestroy();
     }
 
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e != null && e.getAction() == KeyEvent.ACTION_UP) {
+            int kc = e.getKeyCode();
+            if (kc == AdayoCanbus.KEYCODE_VOICE_C40D || kc == VoiceKey.KEYCODE_IVOKA
+                    || kc == KeyEvent.KEYCODE_VOICE_ASSIST || kc == KeyEvent.KEYCODE_ASSIST) {
+                onTile(3);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     @Override public void onBackPressed() { CarPlayChoice.dismiss(); /* đang ở màn hình chính: chỉ đóng bảng chọn CarPlay nếu đang mở */ }
 
     @Override public void onTile(int i) {
@@ -963,7 +975,7 @@ public final class MainActivity extends Activity implements HomeView.Listener {
     static String debugAc;
     private int lastOutside = CarInfo.UNKNOWN;
     private String lastAc;
-    private static final String[] DAYS = {"Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
+    private static final String[] DAYS = {"یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه"};
 
     // Dải số P R N D / nhiệt độ đặt điều hoà / mức gió (2026-11-27). Không đọc được thì để trống (HomeView ẩn phần đó).
     static float debugCabin = Float.NaN;
@@ -1055,7 +1067,7 @@ public final class MainActivity extends Activity implements HomeView.Listener {
     private void refreshMediaView() {
         MediaController mc = mediaCur;
         if (mc == null) {
-            view.setMedia(false, "Nhạc", "Chạm để mở ứng dụng nhạc", "NHẠC", 0, 0, false);
+            view.setMedia(false, UiLang.isEnglish(this) ? "Music" : "پخش‌کننده موسیقی", UiLang.isEnglish(this) ? "Tap to open music" : "برای باز کردن موسیقی لمس کنید", UiLang.isEnglish(this) ? "MUSIC" : "موسیقی", 0, 0, false);
             if (artDirty) { view.setArt(null); artDirty = false; }
             return;
         }
