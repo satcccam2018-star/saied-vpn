@@ -797,16 +797,6 @@ final class HomeView extends View {
             if (fx) c.restore();
         }
         if (carPlayMode && only == ALL) drawCarPlayBacking(c);
-        float rrx = dw - 350f, rrw = 290f;
-        if (x >= rrx + 20f && x < rrx + rrw - 20f) {
-            if (y >= 452f && y < 500f) return P_DVR;
-            if (y >= 514f && y < 562f) return 3;
-        }
-        float lbw = (MW - 52f) / 2f;
-        if (y >= 524f && y < 568f) {
-            if (x >= MX + 20f && x < MX + 20f + lbw) return P_DOOR_LOCK;
-            if (x >= MX + 32f + lbw && x < MX + 32f + 2 * lbw) return P_CLOSE_WIN;
-        }
         for (int i = 0; i < 6 && tilesShown(); i++) {
             if (hiddenTile(i)) continue;
             if (!el(E_TILE + i, tileX(i), tileY(i), tileX(i) + TW, tileY(i) + TH)) continue;
@@ -859,7 +849,6 @@ final class HomeView extends View {
     private void drawAppsButton(Canvas c) {
         if (!el(E_APPS, AX, AY, AX + AW, AY + AH)) return;
         glass(c, 7, AX, AY, AW, AH, AH / 2, pressed == P_APPS);
-        else if (pressed == P_APPS) fillRound(c, AX, AY, AW, AH, AH / 2, 0x1FFFFFFF);
         Icons.draw(c, scale, Icons.APPS, AX + 40, AY + AH / 2, 32, theme.icon, 1.6f, paint);
         label(c, isEn() ? "All Apps" : "همه برنامه‌ها", AX + 70, AY + AH / 2 + 9, 24, theme.label, regular, Paint.Align.LEFT, 0, AW - 84);
         float cx = AX + AW + 12;
@@ -867,7 +856,6 @@ final class HomeView extends View {
             float w = TOP_W[i];
             if (cx + w > DW - 24) break;
             glass(c, 7, cx, AY, w, AH, AH / 2, pressed == TOP_PIDS[i]);
-            else if (pressed == TOP_PIDS[i]) fillRound(c, cx, AY, w, AH, AH / 2, 0x1FFFFFFF);
             int col = (TOP_PIDS[i] == P_NESHAN || TOP_PIDS[i] == P_CAM360) ? theme.accent : theme.title;
             label(c, isEn() ? TOP_LABELS_EN[i] : TOP_LABELS[i], cx + w / 2, AY + AH / 2 + 8, 21, col, medium, Paint.Align.CENTER, 0, w - 16);
             cx += w + 10;
@@ -1103,6 +1091,16 @@ final class HomeView extends View {
             RectF cp = new RectF();
             carPlayRectDesign(cp);
             if (cp.contains(x, y)) return NONE;
+        }
+        float rrx = dw - 350f, rrw = 290f;
+        if (x >= rrx + 20f && x < rrx + rrw - 20f) {
+            if (y >= 452f && y < 500f) return P_DVR;
+            if (y >= 514f && y < 562f) return 3;
+        }
+        float lbw = (MW - 52f) / 2f;
+        if (y >= 524f && y < 568f) {
+            if (x >= MX + 20f && x < MX + 20f + lbw) return P_DOOR_LOCK;
+            if (x >= MX + 32f + lbw && x < MX + 32f + 2 * lbw) return P_CLOSE_WIN;
         }
         for (int i = 0; i < 6 && tilesShown(); i++) {
             if (hiddenTile(i)) continue;
